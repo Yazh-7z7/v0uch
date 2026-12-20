@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T2.2 Final card + follow-up draft_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T2.3 Card corrections + editable follow-up_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -30,7 +30,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.2 Final card + follow
 | T1.3 Speech-to-text + change-pack workflow | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T1.4 Debrief agent + speech out | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.1 Reality score + next best action | Committed (hash in `docs/COMMITS.md`) | (done) |
-| T2.2 Final card + follow-up draft | **READY TO COMMIT** | `feat(card): build final visit card and guarded follow-up draft via /api/card` |
+| T2.2 Final card + follow-up draft | Committed (hash in `docs/COMMITS.md`) | (done) |
+| T2.3 Card corrections + editable follow-up | **READY TO COMMIT** | `feat(card): inline corrections with live score recompute and editable follow-up` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -41,12 +42,13 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.2 Final card + follow
 | `v0uch-T1.4-changes.zip` (change pack) | T1.4 interview loop; deletes `RecorderCheck.tsx` and `TranscriptPanel.tsx` |
 | `v0uch-T2.1-changes.zip` (change pack) | T2.1 scoring + NBA (no deletions) |
 | `v0uch-T2.2-changes.zip` (change pack) | T2.2 final card + follow-up draft (no deletions) |
+| `v0uch-T2.3-changes.zip` (change pack) | T2.3 card corrections (no deletions) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T2.1 are committed. **T2.2 is done (READY TO COMMIT).** When the debrief ends, the browser calls `/api/card` while v0uch speaks its closing line; one extraction pass over the whole conversation returns the final card and a follow-up draft. Code re-applies grounding, checks the draft (falls back to a rules-written draft), and computes the score + NBA. The card screen shows score, NBA, fields with labels and quotes, the follow-up draft, and turn timings. Still to come: editing (T2.3), exports + share links (T2.4), deployment (T2.5).
+Step 0 and T1.1–T2.2 are committed. **T2.3 is done (READY TO COMMIT).** On the card screen the rep can correct any field (value + Evidence/Impression/Unknown), edit "Customer and context", and edit the follow-up draft (600-char limit, counter). Score and next best action recompute instantly with the same domain code; corrected fields show "Edited by you after the debrief". Still to come: exports + share links + session log (T2.4), deployment (T2.5).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -56,6 +58,15 @@ Step 0 and T1.1–T2.1 are committed. **T2.2 is done (READY TO COMMIT).** When t
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.
+
+## Files added/changed in T2.3
+ADD: `src/domain/cardEdits.ts`, `src/components/{FieldEditor,ContextRow}.tsx`, `tests/domain/cardEdits.test.ts`.
+REPLACE: `src/client/useDebrief.ts` (editable card state, `editField`/`editContext`/`editFollowUp`), `src/components/{CardPreview,FollowUpDraft,DebriefScreen}.tsx`, docs.
+DELETE: none.
+
+## Tests executed (T2.3), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **196/196 tests** (26 files) · build OK.
+- Browser E2E: correcting the next step moved the score 1/5 → 2/5; edited follow-up marked "Edited by you"; no horizontal overflow at 360 px (emulated). Details in TEST_PLAN.md.
 
 ## Files added/changed in T2.2
 ADD: `src/domain/followUp.ts`, `src/prompts/cardBuilder.v1.ts`, `src/application/card/{cardBuilderOutput,CardBuilder}.ts`, `src/app/api/card/route.ts`, `src/client/cardClient.ts`, `src/components/FollowUpDraft.tsx`, `tests/domain/followUp.test.ts`, `tests/application/cardBuilder.test.ts`, `tests/app/cardRoute.test.ts`.
@@ -152,7 +163,8 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.3 Card editing + editable follow-up
-- Rep can edit each field's value and label inline (Evidence / Impression / Unknown); emptying a value makes it Unknown; edited fields get `editedByRep`; score and NBA recompute instantly (same domain code).
-- Follow-up draft becomes an editable textarea (`editedByRep: true` once changed), with a character count (≤ 600).
-- AC: unit tests for edit rules (empty → Unknown, flag set, score recomputed); at 360 px the labels, score reasons and editor are readable; e2e edit changes the score.
+## Next task: T2.4 Exports, share links and session log
+- JSON export of the finished card (VISIT_CARD_SCHEMA.md "VisitCard" + meta: schemaVersion, promptVersions, models, questionsAsked, debriefDurationMs, createdAt) with the code-computed score and NBA embedded, plus `editedByRep`/`ungrounded` flags. Validated with Zod before download.
+- Session log export (transcript + per-turn latency, never audio).
+- Share buttons for the follow-up: WhatsApp (`https://wa.me/?text=`), SMS, email, Copy. Properly URL-encoded; nothing sent automatically.
+- AC: unit tests for export shape and round-trip parsing, URL encoding (Hindi, emoji, &, #, new lines), session log generation; e2e download + links.

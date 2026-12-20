@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyContextEdit, applyFieldEdit, type ContextDraft, type FieldDraft } from "@/domain/cardEdits";
+import type { FollowUp } from "@/domain/followUp";
 import type { Session, TurnLatency } from "@/domain/session";
+import type { CardFlags, WorkingCard } from "@/domain/visitCard";
 import type { ApiFailure } from "./apiClient";
 import { requestFinalCard, type BuiltCardResult } from "./cardClient";
 import { createSession, withLastTurnLatency } from "./debriefSession";
@@ -27,6 +30,14 @@ export type FinalCardState =
   | { status: "ready"; result: BuiltCardResult }
   | { status: "error"; failure: ApiFailure };
 
+/** The card the rep is looking at and may correct (T2.3). Score/NBA are derived from it by domain code. */
+export interface EditableCard {
+  card: WorkingCard;
+  flags: CardFlags;
+  /** null when the final pass failed (no draft yet). */
+  followUp: FollowUp | null;
+}
+
 /**
  * The turn-based voice loop (ARCHITECTURE §4): speak → listen → transcribe → /api/turn → speak …
  * Holds UI state only; every interview rule lives in DebriefService on the server.
@@ -41,6 +52,7 @@ export function useDebrief() {
   }, []);
   const [stage, setStage] = useState<DebriefStage>({ name: "idle" });
   const [finalCard, setFinalCard] = useState<FinalCardState>({ status: "idle" });
+  const [editable, setEditable] = useState<EditableCard | null>(null);
   const [stopMode, setStopMode] = useState<StopMode>("auto");
   const [voiceOn, setVoiceOn] = useState(true);
   const stopModeRef = useRef(stopMode);
@@ -93,7 +105,33 @@ export function useDebrief() {
     setFinalCard({ status: "loading" });
     const result = await requestFinalCard(s);
     if (gen !== generation.current) return;
-    setFinalCard(result.ok ? { status: "ready", result } : { status: "error", failure: result });
+    if (result.ok) {
+      setFinalCard({ status: "ready", result });
+      // After a failed pass + retry, keep any corrections the rep already made; take only the new draft.
+      setEditable((prev) =>
+        prev && Object.values(prev.flags).some((f) => f?.includes("editedByRep"))
+          ? { ...prev, followUp: result.followUp }
+          : { card: result.card, flags: result.flags, followUp: result.followUp },
+      );
+    } else {
+      setFinalCard({ status: "error", failure: result });
+      // Keep the interview's card editable; don't discard edits made before a retry.
+      setEditable((prev) => prev ?? { card: s.card, flags: s.flags, followUp: null });
+    }
+  }, []);
+
+  const editField = useCallback((draft: FieldDraft) => {
+    setEditable((e) => {
+      if (!e) return e;
+      const r = applyFieldEdit(e.card, e.flags, draft);
+      return r.changed ? { ...e, card: r.card, flags: r.flags } : e;
+    });
+  }, []);
+  const editContext = useCallback((draft: ContextDraft) => {
+    setEditable((e) => (e ? { ...e, card: applyContextEdit(e.card, draft) } : e));
+  }, []);
+  const editFollowUp = useCallback((text: string) => {
+    setEditable((e) => (e?.followUp ? { ...e, followUp: { ...e.followUp, text, editedByRep: true } } : e));
   }, []);
 
   const submitAnswer = useCallback(
@@ -187,6 +225,7 @@ export function useDebrief() {
     resetRecorder();
     setSession(null);
     setFinalCard({ status: "idle" });
+    setEditable(null);
     setStage({ name: "idle" });
   }, [tts, resetRecorder, setSession]);
 
@@ -199,5 +238,5 @@ export function useDebrief() {
 
   useEffect(() => () => tts.cancel(), [tts]);
 
-  return { session, stage, finalCard, retryCard, recorder, stopMode, setStopMode, voiceOn, toggleVoice, begin, answerTyped, answerAgain, retry, restart };
+  return { session, stage, finalCard, retryCard, editable, editField, editContext, editFollowUp, recorder, stopMode, setStopMode, voiceOn, toggleVoice, begin, answerTyped, answerAgain, retry, restart };
 }

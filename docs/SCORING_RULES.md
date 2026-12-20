@@ -35,7 +35,7 @@ interface RealityScore {
 The literal alternative (3/5) was rejected by the user on 2026-12-20.
 
 ## Edge cases
-- Rep inline edit: the label is kept unless the rep changes it; the field is flagged `editedByRep`; the score is recomputed. Emptying a field makes it UNKNOWN.
+- Rep inline edit (`src/domain/cardEdits.ts`, T2.3): the label is kept unless the rep changes it; the field is flagged `editedByRep` (shown on the card) and loses any `ungrounded` flag, because the rep now vouches for it; the transcript quote is dropped if the value changed; the score and NBA are recomputed. Emptying a field, or choosing Unknown, makes it UNKNOWN with no leftover values. A save with no change adds no flag.
 - "I don't know who else decides" → `othersUnknown: true` → criterion 3 ✗ even if one person is named.
 - A date the rep proposed that the customer explicitly accepted ("she said Friday works") → `agreed` → ✓.
 

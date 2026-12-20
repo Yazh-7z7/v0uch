@@ -1,21 +1,40 @@
+"use client";
+
+import { useState } from "react";
 import { summaryRows } from "@/client/cardSummary";
 import { latencyRows } from "@/client/debriefSession";
-import type { FinalCardState } from "@/client/useDebrief";
+import type { EditableCard, FinalCardState } from "@/client/useDebrief";
+import { draftFromCard, type ContextDraft, type FieldDraft } from "@/domain/cardEdits";
 import { nextBestAction } from "@/domain/nextBestAction";
 import { scoreCard } from "@/domain/scoring";
 import type { Session } from "@/domain/session";
+import type { CardField } from "@/domain/visitCard";
+import { ContextRow } from "./ContextRow";
+import { FieldEditor } from "./FieldEditor";
 import { FollowUpDraft } from "./FollowUpDraft";
 import { LabelBadge } from "./LabelBadge";
 import { ScorePanel } from "./ScorePanel";
 
+interface CardPreviewProps {
+  session: Session;
+  finalCard: FinalCardState;
+  /** null while the final pass is running: the interview card is shown read-only. */
+  editable: EditableCard | null;
+  onRetry: () => void;
+  onEditField: (d: FieldDraft) => void;
+  onEditContext: (d: ContextDraft) => void;
+  onEditFollowUp: (text: string) => void;
+}
+
 /**
- * Visit card after the debrief: reality score, next best action, fields and the follow-up draft.
- * Shows the interview's working card until the final extraction pass (T2.2) returns. Edits and exports: T2.3–T2.4.
+ * Visit card after the debrief: reality score, next best action, fields (correctable), follow-up draft (editable).
+ * Score and NBA are recomputed by domain code on every edit. Exports: T2.4.
  */
-export function CardPreview({ session, finalCard, onRetry }: { session: Session; finalCard: FinalCardState; onRetry: () => void }) {
+export function CardPreview({ session, finalCard, editable, onRetry, onEditField, onEditContext, onEditFollowUp }: CardPreviewProps) {
+  const [editing, setEditing] = useState<CardField | null>(null);
   const built = finalCard.status === "ready" ? finalCard.result : null;
-  const card = built?.card ?? session.card;
-  const flags = built?.flags ?? session.flags;
+  const card = editable?.card ?? session.card;
+  const flags = editable?.flags ?? session.flags;
   const rows = summaryRows(card);
   const timings = latencyRows(session);
   const score = scoreCard(card, flags);
@@ -43,24 +62,47 @@ export function CardPreview({ session, finalCard, onRetry }: { session: Session;
         <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
           Visit card {!built && <span className="font-normal text-muted">(from the interview)</span>}
         </h2>
-        <ul className="divide-y divide-line">
+        {editable && <p className="px-4 pt-2 text-xs text-muted">Something wrong? Tap Edit on any line. The score updates as you correct it.</p>}
+        <ContextRow context={card.context} onSave={editable ? onEditContext : undefined} />
+        <ul className="divide-y divide-line border-t border-line">
           {rows.map((row) => (
             <li key={row.field} className="px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{row.title}</span>
-                <LabelBadge label={row.label} />
+                <span className="flex items-center gap-2">
+                  <LabelBadge label={row.label} />
+                  {editable && editing !== row.field && (
+                    <button type="button" className="text-sm text-brand underline" onClick={() => setEditing(row.field)} aria-label={`Edit ${row.title}`}>
+                      Edit
+                    </button>
+                  )}
+                </span>
               </div>
-              <p className={`mt-1 text-sm ${row.value ? "" : "text-muted"}`}>{row.value ?? "Not established"}</p>
-              {row.sourceQuote && <p className="mt-1 text-xs text-muted">You said: “{row.sourceQuote}”</p>}
-              {flags[row.field]?.includes("ungrounded") && (
-                <p className="mt-1 text-xs text-impression">Marked unknown: the quote wasn&apos;t found in what you said.</p>
+              {editing === row.field ? (
+                <FieldEditor
+                  initial={draftFromCard(card, row.field)}
+                  onCancel={() => setEditing(null)}
+                  onSave={(d) => {
+                    onEditField(d);
+                    setEditing(null);
+                  }}
+                />
+              ) : (
+                <>
+                  <p className={`mt-1 text-sm ${row.value ? "" : "text-muted"}`}>{row.value ?? "Not established"}</p>
+                  {row.sourceQuote && <p className="mt-1 text-xs text-muted">You said: “{row.sourceQuote}”</p>}
+                  {flags[row.field]?.includes("editedByRep") && <p className="mt-1 text-xs text-muted">Edited by you after the debrief.</p>}
+                  {flags[row.field]?.includes("ungrounded") && (
+                    <p className="mt-1 text-xs text-impression">Marked unknown: the quote wasn&apos;t found in what you said.</p>
+                  )}
+                </>
               )}
             </li>
           ))}
         </ul>
       </div>
 
-      {built && <FollowUpDraft followUp={built.followUp} />}
+      {editable?.followUp && <FollowUpDraft followUp={editable.followUp} onChange={onEditFollowUp} />}
 
       <details className="rounded-xl border border-line bg-white px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Turn timings (ms)</summary>
