@@ -9,3 +9,4 @@ Antigravity records every commit it makes here, after pushing. **Claude never ed
 | 2026-12-20 | T1.3 | `bcae4a8` | `feat(stt): transcribe debrief audio with Groq Whisper via /api/transcribe` | `origin/main` |
 | 2026-12-20 | docs | `9246509` | `chore(docs): commit Next.js dev agent rules in AGENTS.md` | `origin/main` |
 | 2026-12-20 | T1.4 | `a60562c` | `feat(agent): adaptive evidence interview with 5-question cap, read-back and spoken replies` | `origin/main` |
+| 2026-12-20 | T2.1 | `b38fcf0` | `feat(scoring): deterministic reality score and rule-based next best action` | `origin/main` |
