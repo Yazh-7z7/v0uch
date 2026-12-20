@@ -36,6 +36,8 @@ export interface EditableCard {
   flags: CardFlags;
   /** null when the final pass failed (no draft yet). */
   followUp: FollowUp | null;
+  /** When the card first appeared (for debriefDurationMs: Start → card shown). */
+  shownAt: Date;
 }
 
 /**
@@ -111,12 +113,12 @@ export function useDebrief() {
       setEditable((prev) =>
         prev && Object.values(prev.flags).some((f) => f?.includes("editedByRep"))
           ? { ...prev, followUp: result.followUp }
-          : { card: result.card, flags: result.flags, followUp: result.followUp },
+          : { card: result.card, flags: result.flags, followUp: result.followUp, shownAt: prev?.shownAt ?? new Date() },
       );
     } else {
       setFinalCard({ status: "error", failure: result });
       // Keep the interview's card editable; don't discard edits made before a retry.
-      setEditable((prev) => prev ?? { card: s.card, flags: s.flags, followUp: null });
+      setEditable((prev) => prev ?? { card: s.card, flags: s.flags, followUp: null, shownAt: new Date() });
     }
   }, []);
 

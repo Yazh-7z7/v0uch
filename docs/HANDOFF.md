@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T2.3 Card corrections + editable follow-up_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share links and session log_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -31,7 +31,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.3 Card corrections + 
 | T1.4 Debrief agent + speech out | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.1 Reality score + next best action | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.2 Final card + follow-up draft | Committed (hash in `docs/COMMITS.md`) | (done) |
-| T2.3 Card corrections + editable follow-up | **READY TO COMMIT** | `feat(card): inline corrections with live score recompute and editable follow-up` |
+| T2.3 Card corrections + editable follow-up | Committed (hash in `docs/COMMITS.md`) | (done) |
+| T2.4 Exports, share links, session log | **READY TO COMMIT** | `feat(export): JSON card and session log downloads, WhatsApp/SMS/email share links` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -43,12 +44,13 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.3 Card corrections + 
 | `v0uch-T2.1-changes.zip` (change pack) | T2.1 scoring + NBA (no deletions) |
 | `v0uch-T2.2-changes.zip` (change pack) | T2.2 final card + follow-up draft (no deletions) |
 | `v0uch-T2.3-changes.zip` (change pack) | T2.3 card corrections (no deletions) |
+| `v0uch-T2.4-changes.zip` (change pack) | T2.4 exports + share links (no deletions) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T2.2 are committed. **T2.3 is done (READY TO COMMIT).** On the card screen the rep can correct any field (value + Evidence/Impression/Unknown), edit "Customer and context", and edit the follow-up draft (600-char limit, counter). Score and next best action recompute instantly with the same domain code; corrected fields show "Edited by you after the debrief". Still to come: exports + share links + session log (T2.4), deployment (T2.5).
+Step 0 and T1.1–T2.3 are committed. **T2.4 is done (READY TO COMMIT).** The card screen now has **Send the follow-up** (WhatsApp, SMS, Email, Copy; each only opens the rep's app with the text filled in) and **Save** (Visit card JSON, Session log JSON; downloaded to the phone, no audio). Both exports are built from the rep-corrected card with the score and NBA recomputed by code. **Every spec feature for the live product now exists; nothing has run against the real Groq models or on a phone yet.** Next: deployment (T2.5), then the harness (T3) and the real-user test (T4).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -58,6 +60,15 @@ Step 0 and T1.1–T2.2 are committed. **T2.3 is done (READY TO COMMIT).** On the
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.
+
+## Files added/changed in T2.4
+ADD: `src/domain/visitCardExport.ts`, `src/client/shareLinks.ts`, `src/components/ExportPanel.tsx`, `tests/domain/visitCardExport.test.ts`, `tests/client/shareLinks.test.ts`.
+REPLACE: `src/app/api/card/route.ts` (+ `meta`: models and prompt versions), `src/client/{cardClient,useDebrief}.ts` (`shownAt`), `src/components/CardPreview.tsx`, `tests/app/cardRoute.test.ts`, docs.
+DELETE: none.
+
+## Tests executed (T2.4), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **206/206 tests** (28 files) · build OK.
+- Browser E2E: share links decode exactly; both JSON files downloaded and valid (details in TEST_PLAN.md).
 
 ## Files added/changed in T2.3
 ADD: `src/domain/cardEdits.ts`, `src/components/{FieldEditor,ContextRow}.tsx`, `tests/domain/cardEdits.test.ts`.
@@ -163,8 +174,9 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.4 Exports, share links and session log
-- JSON export of the finished card (VISIT_CARD_SCHEMA.md "VisitCard" + meta: schemaVersion, promptVersions, models, questionsAsked, debriefDurationMs, createdAt) with the code-computed score and NBA embedded, plus `editedByRep`/`ungrounded` flags. Validated with Zod before download.
-- Session log export (transcript + per-turn latency, never audio).
-- Share buttons for the follow-up: WhatsApp (`https://wa.me/?text=`), SMS, email, Copy. Properly URL-encoded; nothing sent automatically.
-- AC: unit tests for export shape and round-trip parsing, URL encoding (Hindi, emoji, &, #, new lines), session log generation; e2e download + links.
+## Next task: T2.5 Deploy to Vercel + first real-device run
+Needs the user: a Vercel account linked to the GitHub repo, and `GROQ_API_KEY` set in Vercel's environment variables (Production), never committed.
+- Import the GitHub repo in Vercel (framework: Next.js, defaults). Set env vars from `.env.example` (only `GROQ_API_KEY` is required; the rest have defaults).
+- Open the HTTPS URL on an Android phone (Chrome) and an iPhone (Safari): mic permission, auto-stop on a real voice, spoken questions (en-IN / hi-IN voice), Hinglish answer, card, edit, WhatsApp link, downloads.
+- Record results in TEST_PLAN.md §4 and FAILURE_LOG.md. Measure Start → card (target ≤ 3 min) and per-turn latency from the session log.
+- AC: public HTTPS URL works on both phones; any failure logged with a fix or a known limitation.

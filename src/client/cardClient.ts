@@ -12,6 +12,7 @@ export interface BuiltCardResult {
   cardSource: "builder" | "working";
   followUpProblems: FollowUpProblem[];
   llmMs: number;
+  meta: { sttModel: string; llmModel: string; promptVersions: Record<string, string> };
   roundTripMs: number;
 }
 

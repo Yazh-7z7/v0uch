@@ -23,5 +23,7 @@
 15. **A rep can relabel anything as Evidence after the debrief** and gain points. Every such field is marked "Edited by you after the debrief" on the card (and will be in the export), so the manager can see it. This is the spec's "a rep can invent evidence" risk in its most direct form.
 16. **Retrying a failed final pass keeps the rep's corrections** (only the follow-up draft is taken from the retry); if no corrections were made, the retried card replaces the interview card.
 
+17. **Exports are downloads to the phone**, not stored anywhere (no database by design). The manager receives them only if the rep shares the file. Model names in the export come from server config, not from Groq's response.
+
 ## Questions at 1,000 users (spec, not addressed in this build)
 Calibration (does 4/5 close more than 2/5?), gaming (reps rehearse answers; rotate questions, track drift), playbooks per industry, cost and latency at evening peaks, privacy of customer names and data storage, more regional languages.

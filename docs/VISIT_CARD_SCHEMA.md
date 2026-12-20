@@ -36,18 +36,21 @@ Invariants (Zod refinements + `domain/grounding`):
 
 ## Share links (the rep sends; nothing is automatic)
 - WhatsApp: `https://wa.me/?text=${encodeURIComponent(text)}`
-- SMS: `sms:?&body=${encodeURIComponent(text)}` (cheap to add; spec names WhatsApp, SMS or email)
+- SMS: `sms:?&body=${encodeURIComponent(text)}` (spec names WhatsApp, SMS or email). No recipient is ever pre-filled.
 - Email: `mailto:?body=${encodeURIComponent(text)}`
 - A Copy button.
 
+## JSON export (T2.4, `src/domain/visitCardExport.ts`)
+`VisitCardExport` = `{ meta, card, flags, labels, realityScore, nextBestAction, followUp }`, validated with Zod before download.
+- `meta`: `schemaVersion "1"`, `sessionId`, `createdAt`, `startedAt`, `debriefDurationMs` (Start → card shown; spec target ≤ 3 min), `questionsAsked`, `language`, `promptVersions`, `sttModel`, `llmModel`, `cardSource` (`builder` | `working`).
+- `card`: the working-card shape above, **after the rep's corrections**. `flags` per field (`ungrounded`, `editedByRep`). `labels`: field → label summary.
+- `realityScore`: `{ total, computedBy: "code", criteria[5] }`; `nextBestAction`: `{ text, targets, computedBy: "code" }`. Both recomputed from the exported card at export time.
+- `followUp`: as edited by the rep, or `null`.
+Filename: `v0uch-card-<date>-<8-char session id>.json` (no customer name).
+
 ## Session log (export)
-```ts
-interface SessionLog {
-  sessionId: string; startedAt: string; finishedAt: string | null; promptVersion: string;
-  turns: { index: number; role: "agent" | "rep"; phase: Phase; text: string; language?: string;
-           latency?: { recordMs?: number; endOfSpeech?: "auto" | "manual"; uploadAndSttMs?: number; sttMs?: number;
-                       llmMs?: number; ttsStartMs?: number; totalMs?: number } }[];
-  card: VisitCard | null;
-}
-```
-It never contains audio. `debriefDurationMs` (Start → card shown) checks the spec's ≤ 3-minute target.
+`SessionLog` = `{ schemaVersion, sessionId, startedAt, finishedAt, language, promptVersions, containsAudio: false, turns[], latencySummary, card }`.
+- `turns[]`: `{ index, role, kind (opening|question|readback|closing|answer), text, targetField, latency }`; latency keys: `recordMs`, `endOfSpeech` (`manual|silence|max-duration|typed`), `uploadAndSttMs`, `sttMs` (rep turns); `llmMs`, `ttsStartMs`, `totalMs` (agent replies; total = end of the rep's answer → v0uch starts replying).
+- `latencySummary`: `{ turns, medianTotalMs, maxTotalMs, medianSttMs, medianLlmMs }`.
+- `card`: the `VisitCardExport` at download time.
+It never contains audio. Filename: `v0uch-session-log-<date>-<id>.json`.

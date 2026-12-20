@@ -21,7 +21,10 @@ describe("POST /api/card", () => {
     build.mockResolvedValue(built);
     const res = await POST(post({ session: newSession({ phase: "final" }) }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(built);
+    expect(await res.json()).toEqual({
+      ...built,
+      meta: { sttModel: "whisper-large-v3", llmModel: "openai/gpt-oss-20b", promptVersions: { interviewer: "interviewer.v1", cardBuilder: "cardBuilder.v1" } },
+    });
   });
 
   it("400 for bad input, 409 for an unfinished debrief", async () => {

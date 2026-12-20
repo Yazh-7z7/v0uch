@@ -10,6 +10,7 @@ import { scoreCard } from "@/domain/scoring";
 import type { Session } from "@/domain/session";
 import type { CardField } from "@/domain/visitCard";
 import { ContextRow } from "./ContextRow";
+import { ExportPanel } from "./ExportPanel";
 import { FieldEditor } from "./FieldEditor";
 import { FollowUpDraft } from "./FollowUpDraft";
 import { LabelBadge } from "./LabelBadge";
@@ -28,7 +29,7 @@ interface CardPreviewProps {
 
 /**
  * Visit card after the debrief: reality score, next best action, fields (correctable), follow-up draft (editable).
- * Score and NBA are recomputed by domain code on every edit. Exports: T2.4.
+ * Score and NBA are recomputed by domain code on every edit; exports use the edited card.
  */
 export function CardPreview({ session, finalCard, editable, onRetry, onEditField, onEditContext, onEditFollowUp }: CardPreviewProps) {
   const [editing, setEditing] = useState<CardField | null>(null);
@@ -103,6 +104,8 @@ export function CardPreview({ session, finalCard, editable, onRetry, onEditField
       </div>
 
       {editable?.followUp && <FollowUpDraft followUp={editable.followUp} onChange={onEditFollowUp} />}
+
+      {editable && <ExportPanel session={session} editable={editable} finalCard={finalCard} />}
 
       <details className="rounded-xl border border-line bg-white px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Turn timings (ms)</summary>
