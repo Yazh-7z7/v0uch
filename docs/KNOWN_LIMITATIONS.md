@@ -7,7 +7,7 @@
 
 ## Design limits
 4. **Turn-based voice**, not full-duplex. No barge-in and no token streaming (Groq structured outputs don't stream).
-5. **End-of-speech detection is a simple energy threshold.** Street noise can delay or trigger stops. The manual Done button and push-to-talk mode are the fallback.
+5. **End-of-speech detection is a simple energy threshold** (ADR-017). It has only been verified in headless Chromium with a synthetic signal so far. Street noise can delay or trigger stops. The manual Done button and push-to-talk mode are the fallback.
 6. **Client-held session, no database.** Refreshing mid-debrief can lose state (mitigated with `sessionStorage`). A tampered client could replay history.
 7. **Browser TTS varies by phone.** A Hindi voice may be missing (falls back to on-screen text). Romanised Hinglish is read by an English voice.
 8. **Whisper on Hinglish** can mix scripts or garble names and numbers ("1.25 lakh"). The read-back step exists to catch this.

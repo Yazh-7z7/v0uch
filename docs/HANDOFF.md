@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T1.1 Scaffold_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T1.2 Recorder + end-of-speech_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -26,12 +26,14 @@ Run it from inside the local `v0uch/` folder. It refuses to run if there are unc
 | Bundle | Contains | Commit message |
 |---|---|---|
 | `v0uch-T1.1.tar.gz` | Step 0 docs + spec, T1.1 scaffold, `scripts/apply-bundle.mjs` | see Commit queue |
+| `v0uch-T1.2.tar.gz` | Everything above + T1.2 recorder | If T1.1 isn't committed yet, commit T1.1 and T1.2 together, or apply T1.1 first |
 
 ## Commit queue (Antigravity: commit in this order)
 | Feature | State | Proposed commit message |
 |---|---|---|
 | Step 0 planning docs + spec | **READY TO COMMIT** | `docs: establish v0uch planning, spec and handoff system` |
 | T1.1 Scaffold + bundle script | **READY TO COMMIT** | `chore(scaffold): set up Next.js, strict TypeScript, Tailwind, Zod, Vitest, ESLint and bundle apply script` |
+| T1.2 Recorder + end-of-speech | **READY TO COMMIT** | `feat(voice): add mic recorder with end-of-speech detection, push-to-talk and recoverable errors` |
 
 Committing both together in one commit is fine too.
 
@@ -39,7 +41,7 @@ Committing both together in one commit is fine too.
 None yet.
 
 ## Status
-Step 0 is done. **T1.1 Scaffold is done.** The app is a static shell plus `/api/health`. There's no voice feature yet.
+Step 0, T1.1 and **T1.2 are done.** The home screen is a working **mic check**: Start → records → stops automatically when the rep pauses (or Done / push-to-talk) → shows length, format and local playback. There's no transcription or agent yet (T1.3–T1.4).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -52,6 +54,15 @@ ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no D
 
 ## Files added in T1.1
 `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs` (incl. layer-boundary rules), `vitest.config.mts`, `src/app/{layout.tsx,page.tsx,globals.css}`, `src/app/api/health/route.ts`, `src/server/config.ts`, `src/application/ports.ts`, `tests/server/config.test.ts`, `scripts/apply-bundle.mjs`.
+
+## Files added in T1.2
+`src/client/{endOfSpeech.ts,recordingFormat.ts,recorderErrors.ts,recorder.ts,recorderState.ts,useRecorder.ts}`, `src/components/{StatusPill,LevelMeter,ErrorPanel,RecorderCheck}.tsx`, `src/app/page.tsx` (updated), `tests/client/*.test.ts` (4 files).
+
+## Tests executed (T1.2), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **45/45 tests** · build OK.
+- Browser end-to-end in headless Chromium with a fake mic playing a generated speech-like WAV (emulated Pixel 7). Auto-stop rode through a 1.5 s mid-story pause and stopped after the rep went quiet (0:11, .webm, 182 KB). Push-to-talk stayed on 12 s until Done. Too-short, mic-denied (NotAllowedError), and unsupported-browser messages are all correct. "Type instead" opens a textarea.
+- **Not tested yet:** a real phone, a real voice, outdoor noise, iOS Safari's mp4 recording. These come with deployment (T2.5).
+- Bug found and fixed during testing: auto-stopped recordings were mislabelled "manual" (stop-promise ordering). Headless Chrome reports a denied prompt as NotSupportedError, now mapped to the "unsupported" message.
 
 ## Tests executed (T1.1), actual results
 - `npm run lint`: 0 problems
@@ -79,10 +90,10 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T1.2 Recorder + end-of-speech
-- MediaRecorder wrapper with mime negotiation (`audio/webm;codecs=opus` → `audio/mp4` fallback) and correct file extension.
-- Pure silence detector over amplitude frames: opening story needs ≥ 5 s of speech, then 2.5 s of silence; answers need 1.5 s. Unit-tested with synthetic frames.
-- A "Done" button always visible (manual stop); push-to-talk toggle; 120 s cap; 0.5 s minimum.
-- Recoverable states: permission denied, unsupported browser, empty recording. Typed-answer fallback.
-- UI: status pill (Ready / Listening / Processing / Speaking / Your turn), elapsed timer, recording length shown after stop.
-- AC: detector tests pass; on a real phone a 60 s story with pauses isn't cut off; manual stop works; denying the mic shows a recoverable message.
+## Next task: T1.3 `/api/transcribe` + Whisper adapter
+- `POST /api/transcribe` (multipart: `audio` file). Validate size (`STT_MAX_BYTES`), mime/extension (webm, mp4, m4a, ogg, wav), non-empty.
+- `GroqWhisperSTT` implementing `SpeechToTextProvider` via `fetch` (`/audio/transcriptions`, model from `STT_MODEL`, `response_format: verbose_json`, optional `STT_LANGUAGE`), with timeout and one retry on 5xx/429.
+- Audio never written to disk or logs. Return `{ text, language, sttMs }`.
+- Typed errors: 413 too large, 415 bad format, 422 empty audio / empty transcript, 502 provider error, 500 config.
+- Client: after a recording, upload it and show the transcript + `uploadAndSttMs` and `sttMs`.
+- AC: unit tests with mocked fetch (success, empty text, whitespace, non-JSON, 429, 5xx, timeout); route tests for 413/415/422. **A live Whisper call (EN/HI/Hinglish) can't run in the cloud session (api.groq.com blocked) and must be done locally with a real key.** Report it as untested until then.

@@ -56,3 +56,6 @@ Format: context → decision → alternatives → trade-offs. Status: **Proposed
 
 ## ADR-016 Pin TypeScript ~6.0
 **Accepted (T1.1).** TypeScript 7.1 is the npm `latest`, but `eslint-config-next@16.5` declares `typescript >=4.8.4 <6.1.0`. Rather than forcing installs (`--legacy-peer-deps`), we pin `~6.0.3`, the newest compatible version. Revisit when eslint-config-next supports TS 7.
+
+## ADR-017 End-of-speech detector design
+**Accepted (T1.2).** RMS loudness frames every 50 ms from a Web Audio `AnalyserNode`. An adaptive noise floor (EMA over quiet frames only) sets the speech threshold at max(0.015, floor × 2.5). Phase defaults: opening = 5 s of voiced time before any pause can end it, then 2.5 s silence; answer = 0.8 s voiced, then 1.5 s silence; 120 s cap. With no speech at all it never auto-stops (it waits rather than cutting off). The browser's own `noiseSuppression`/`echoCancellation`/`autoGainControl` are enabled. Alternatives: ML VAD (e.g. a WASM model): better in noise but a heavy dependency, deferred unless real-phone tests show false stops. Thresholds live in `END_OF_SPEECH_DEFAULTS`; recordings report `stoppedBy` (manual / silence / max-duration) for tuning.
