@@ -8,12 +8,14 @@
 ## Design limits
 4. **Turn-based voice**, not full-duplex. No barge-in and no token streaming (Groq structured outputs don't stream).
 5. **End-of-speech detection is a simple energy threshold** (ADR-017). It has only been verified in headless Chromium with a synthetic signal so far. Street noise can delay or trigger stops. The manual Done button and push-to-talk mode are the fallback.
-6. **Client-held session, no database.** Refreshing mid-debrief can lose state (mitigated with `sessionStorage`). A tampered client could replay history.
-7. **Browser TTS varies by phone.** A Hindi voice may be missing (falls back to on-screen text). Romanised Hinglish is read by an English voice.
+6. **Client-held session, no database.** Refreshing mid-debrief loses the debrief (no `sessionStorage` restore yet). A tampered client could replay history.
+7. **Browser TTS varies by phone.** A Hindi voice may be missing (falls back to on-screen text). Romanised Hinglish is read by an English voice. If speech doesn't start within 1.5 s, v0uch skips speaking that line (text stays on screen). On iOS the mic may start listening after v0uch speaks without a tap; if the loudness meter stays flat, auto-stop can't trigger and the rep taps Done.
 8. **Whisper on Hinglish** can mix scripts or garble names and numbers ("1.25 lakh"). The read-back step exists to catch this. Very quiet answers may be rejected as silence (ADR-018) and need repeating.
 9. **Groq free tier (ADR-015).** About 200K tokens/day on gpt-oss-20b, shared by live use and the harness. That's ~6–8 live debriefs/day, and ~5–10 harness runs/day. The harness will end with **fewer than the spec's ~200 runs**, so its statistics are weaker (rule of three on the achieved N). Per-minute token caps can occasionally make a turn wait or retry.
 10. **No auth.** Anyone with the URL can spend API credit. Rotate the key after testing.
 11. **LLM simulator runs aren't bit-identical.** The seed fixes the truth and persona, and saved transcripts allow exact re-scoring.
+
+12. **One LLM call per turn does both the questioning and the card update** (ADR-020). If the model mislabels a field mid-interview, the next question may be off; the final card is still grounded in code, and T2.2 re-extracts from the whole transcript.
 
 ## Questions at 1,000 users (spec, not addressed in this build)
 Calibration (does 4/5 close more than 2/5?), gaming (reps rehearse answers; rotate questions, track drift), playbooks per industry, cost and latency at evening peaks, privacy of customer names and data storage, more regional languages.

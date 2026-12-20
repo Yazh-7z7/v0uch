@@ -1,5 +1,7 @@
 import "server-only";
-import type { SpeechToTextProvider } from "@/application/ports";
+import { DebriefService } from "@/application/debrief/DebriefService";
+import type { LanguageModelProvider, SpeechToTextProvider } from "@/application/ports";
+import { GroqChatLLM } from "@/providers/groq/GroqChatLLM";
 import { GroqWhisperSTT } from "@/providers/groq/GroqWhisperSTT";
 import type { ServerConfig } from "./config";
 
@@ -13,4 +15,22 @@ export function createSpeechToText(config: ServerConfig): SpeechToTextProvider {
     timeoutMs: config.STT_TIMEOUT_MS,
     maxRetries: config.STT_MAX_RETRIES,
   });
+}
+
+export function createLanguageModel(config: ServerConfig): LanguageModelProvider {
+  return new GroqChatLLM({
+    apiKey: config.GROQ_API_KEY,
+    baseUrl: config.GROQ_BASE_URL,
+    model: config.LLM_MODEL,
+    temperature: config.LLM_TEMPERATURE,
+    reasoningEffort: config.LLM_REASONING_EFFORT,
+    maxCompletionTokens: config.LLM_MAX_COMPLETION_TOKENS,
+    strictSchema: config.LLM_STRICT_SCHEMA,
+    timeoutMs: config.LLM_TIMEOUT_MS,
+    maxRetries: config.LLM_MAX_RETRIES,
+  });
+}
+
+export function createDebriefService(config: ServerConfig): DebriefService {
+  return new DebriefService(createLanguageModel(config), config.MAX_FOLLOW_UP_QUESTIONS);
 }

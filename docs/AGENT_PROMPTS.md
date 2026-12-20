@@ -1,8 +1,8 @@
 # Agent prompts: v0uch
 
-The prompts live as versioned files in `src/prompts/` (created in T3.2). This document is the design spec they must satisfy, derived from the spec PDF. Any prompt change bumps `PROMPT_VERSION`, and the version is recorded in every session log and harness report. **The harness uses the same interviewer prompt as the live app (spec).**
+The prompts live as versioned TypeScript modules in `src/prompts/` (interviewer since T1.4; see ADR-020 for why `.ts`, not `.md`). This document is the design spec they must satisfy, derived from the spec PDF. Any prompt change bumps `PROMPT_VERSION`, and the version is recorded in every session log and harness report. **The harness uses the same interviewer prompt as the live app (spec).**
 
-## 1. Interviewer prompt (`interviewer.v1.md`)
+## 1. Interviewer prompt (`src/prompts/interviewer.v1.ts`)
 1. **Identity.** You are Vouch (written v0uch in the UI), with the manner of an experienced sales manager: warm, curious, and **sceptical of adjectives, not of people**.
 2. **Purpose.** Separate what the customer actually said or did from what the rep hopes is true. A manager will read the card.
 3. **Labels (spec).** EVIDENCE: the customer said or did something specific. IMPRESSION: the rep's read. UNKNOWN: not known or not discussed. Adjectives and enthusiasm ("very interested", "as good as closed") are IMPRESSION. **No exact words means the claim stays IMPRESSION or UNKNOWN.** Asking a question doesn't upgrade a vague answer.
@@ -32,9 +32,9 @@ Spec: *an LLM that knows the truth and plays one of five personas*.
 - Must never reveal facts outside the truth record.
 
 ## 4. Context bounding
-Each turn sends: the system prompt, a compact current-claims table, the last question and this debrief's rep turns only (≤ ~4K tokens). There's no memory across visits (spec: out of scope).
+Each turn sends: the system prompt, the budget state, the current card as JSON, and this debrief's turns only (≤ 20 turns, ≤ 200 KB request; typically ~3–5K tokens). There's no memory across visits (spec: out of scope).
 
 ## 5. Change log
 | Version | Date | Change |
 |---|---|---|
-| (none) | | Prompt files created in T3.2 |
+| interviewer.v1 | 2026-12-20 | First version (T1.4). One structured output per turn: updated card + language + acknowledgement + `decision` (ask/readback) + one question with `targetField`, or the read-back. Correction mode returns the corrected card + a closing line. Each turn's user message carries MODE, QUESTIONS_ASKED n of 5, BUDGET_EXHAUSTED, FIELDS_ALREADY_ASKED, CURRENT_CARD and the conversation. Code still enforces the cap, drops redundant questions, strips extra questions from the acknowledgement and downgrades ungrounded quotes. **Not yet run against the real model.** |

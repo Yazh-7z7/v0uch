@@ -1,4 +1,4 @@
-import { RecorderCheck } from "@/components/RecorderCheck";
+import { DebriefScreen } from "@/components/DebriefScreen";
 
 export default function HomePage() {
   return (
@@ -12,7 +12,7 @@ export default function HomePage() {
         Debrief your customer meeting in two minutes. Speak in English, Hindi or both.
       </p>
 
-      <RecorderCheck />
+      <DebriefScreen />
     </main>
   );
 }

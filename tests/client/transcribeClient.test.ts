@@ -29,3 +29,14 @@ describe("uploadForTranscription", () => {
     expect(await uploadForTranscription(blob, "webm", html)).toMatchObject({ ok: false, code: "BAD_RESPONSE" });
   });
 });
+
+describe("network error wording (T1.3 user report)", () => {
+  it("says the v0uch server couldn't be reached, not 'check your signal'", async () => {
+    const offline = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+    const result = await uploadForTranscription(blob, "webm", offline);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.message).toMatch(/Couldn't reach the v0uch server/);
+  });
+});

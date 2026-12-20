@@ -19,10 +19,10 @@ AC: lint/typecheck/test/build green; a missing key fails clearly at request time
 AC: the detector is unit-tested over synthetic amplitude frames; a 60 s story with pauses isn't cut on a real phone; manual stop works. — **DONE (committed)** except the real-phone check, which is pending (needs deployment, T2.5)
 
 **T1.3 `/api/transcribe` + Whisper adapter.** Validation, extension mapping, audio never persisted, sttMs.
-AC: EN/HI/Hinglish samples transcribed; empty → 422; oversize → 413; provider errors typed; mocked tests. — **DONE (READY TO COMMIT)**, except the live EN/HI/Hinglish check, which is pending on the user's Mac
+AC: EN/HI/Hinglish samples transcribed; empty → 422; oversize → 413; provider errors typed; mocked tests. — **DONE (committed)**, except the live EN/HI/Hinglish check, which is pending on the user's Mac
 
 **T1.4 Debrief agent + speech out.** Zod schemas, prompt v1, DebriefService (budget, redundant drop, grounding, retries, read-back fallback), `/api/turn`, Groq LLM adapter, browser TTS (en-IN/hi-IN, "Vouch" pronunciation, iOS unlock, text fallback), mobile UI with status (Listening / Processing / Speaking / Your turn) and a "Question n of 5" counter, per-turn latency.
-AC: unit tests for the 5-cap, post-final 409, "I don't know", malformed output; a full spoken debrief on a phone ending in a **two-sentence read-back** and a correction turn. — TODO
+AC: unit tests for the 5-cap, post-final 409, "I don't know", malformed output; a full spoken debrief on a phone ending in a **two-sentence read-back** and a correction turn. — **DONE (READY TO COMMIT)**: all unit ACs pass and the full loop runs end to end in a browser against a Groq stand-in. **Pending:** a real Groq conversation (user's Mac) and a real phone (T2.5).
 
 ## Step 2: Card (~1 h)
 **T2.1 Scoring + NBA** (pure domain). AC: 32 combinations plus the golden spec example; NBA matches the spec example. — TODO

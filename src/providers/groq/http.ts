@@ -61,8 +61,8 @@ export async function groqPostJson(
     } catch (error) {
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       lastError = timedOut
-        ? new ProviderError("timeout", `The speech service didn't answer within ${Math.round(options.timeoutMs / 1000)} s.`)
-        : new ProviderError("unavailable", "Couldn't reach the speech service. Check the connection and try again.");
+        ? new ProviderError("timeout", `The AI service didn't answer within ${Math.round(options.timeoutMs / 1000)} s.`)
+        : new ProviderError("unavailable", "The server couldn't reach the AI service. Please try again.");
       continue;
     }
 
@@ -75,9 +75,14 @@ export async function groqPostJson(
       }
     }
 
-    const detail = await safeErrorDetail(response);
+    const { message: detail, code } = await safeErrorDetail(response);
     if (response.status === 401 || response.status === 403) {
       throw new ProviderError("auth", "The server's Groq API key was rejected. Check GROQ_API_KEY.");
+    }
+    // Groq returns 400 json_validate_failed when constrained output still fails validation: worth one more try.
+    if (response.status === 400 && code === "json_validate_failed") {
+      lastError = new ProviderError("bad-response", "The model returned output that didn't match the schema.");
+      continue;
     }
     if (!isRetryableStatus(response.status)) {
       throw new ProviderError("bad-request", `The service rejected the request (${response.status})${detail ? `: ${detail}` : ""}.`);
@@ -91,12 +96,13 @@ export async function groqPostJson(
   throw lastError ?? new ProviderError("unavailable", "The service is unavailable.");
 }
 
-async function safeErrorDetail(response: Response): Promise<string> {
+async function safeErrorDetail(response: Response): Promise<{ message: string; code: string }> {
   try {
-    const json = (await response.json()) as { error?: { message?: unknown } };
+    const json = (await response.json()) as { error?: { message?: unknown; code?: unknown } };
     const message = json.error?.message;
-    return typeof message === "string" ? message.slice(0, 200) : "";
+    const code = json.error?.code;
+    return { message: typeof message === "string" ? message.slice(0, 200) : "", code: typeof code === "string" ? code : "" };
   } catch {
-    return "";
+    return { message: "", code: "" };
   }
 }
