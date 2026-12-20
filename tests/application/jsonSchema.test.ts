@@ -29,3 +29,14 @@ describe("toStrictJsonSchema (Groq strict mode requirements)", () => {
     expect(JSON.stringify(toStrictJsonSchema(interviewerOutputSchema)).length).toBeLessThan(8_000);
   });
 });
+
+describe("card-builder schema", () => {
+  it("is strict-mode compatible", async () => {
+    const { cardBuilderOutputSchema } = await import("@/application/card/cardBuilderOutput");
+    const json = toStrictJsonSchema(cardBuilderOutputSchema);
+    for (const o of objects(json)) {
+      expect(o.additionalProperties).toBe(false);
+      expect([...(o.required as string[])].sort()).toEqual(Object.keys(o.properties as Node).sort());
+    }
+  });
+});

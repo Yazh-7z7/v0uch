@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T2.1 Reality score + next best action_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T2.2 Final card + follow-up draft_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -29,7 +29,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.1 Reality score + nex
 | Step 0 docs, T1.1 scaffold, T1.2 recorder | Committed by the user/Antigravity on 2026-12-20 (hash in `docs/COMMITS.md`) | (done) |
 | T1.3 Speech-to-text + change-pack workflow | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T1.4 Debrief agent + speech out | Committed (hash in `docs/COMMITS.md`) | (done) |
-| T2.1 Reality score + next best action | **READY TO COMMIT** | `feat(scoring): deterministic reality score and rule-based next best action` |
+| T2.1 Reality score + next best action | Committed (hash in `docs/COMMITS.md`) | (done) |
+| T2.2 Final card + follow-up draft | **READY TO COMMIT** | `feat(card): build final visit card and guarded follow-up draft via /api/card` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -39,12 +40,13 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.1 Reality score + nex
 | `v0uch-T1.3-changes.zip` (change pack) | T1.3 speech-to-text, change-pack workflow docs, `docs/COMMITS.md` (created once, then Antigravity's) |
 | `v0uch-T1.4-changes.zip` (change pack) | T1.4 interview loop; deletes `RecorderCheck.tsx` and `TranscriptPanel.tsx` |
 | `v0uch-T2.1-changes.zip` (change pack) | T2.1 scoring + NBA (no deletions) |
+| `v0uch-T2.2-changes.zip` (change pack) | T2.2 final card + follow-up draft (no deletions) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T1.4 are committed. **T2.1 is done (READY TO COMMIT).** After a debrief, the card preview now shows the **reality score (0–5, computed by code)** with a reason for every criterion, and a **rule-based next best action**. Still to come: CardBuilder from the full transcript + follow-up draft (T2.2), editing (T2.3), exports (T2.4), deployment (T2.5).
+Step 0 and T1.1–T2.1 are committed. **T2.2 is done (READY TO COMMIT).** When the debrief ends, the browser calls `/api/card` while v0uch speaks its closing line; one extraction pass over the whole conversation returns the final card and a follow-up draft. Code re-applies grounding, checks the draft (falls back to a rules-written draft), and computes the score + NBA. The card screen shows score, NBA, fields with labels and quotes, the follow-up draft, and turn timings. Still to come: editing (T2.3), exports + share links (T2.4), deployment (T2.5).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -54,6 +56,18 @@ Step 0 and T1.1–T1.4 are committed. **T2.1 is done (READY TO COMMIT).** After 
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.
+
+## Files added/changed in T2.2
+ADD: `src/domain/followUp.ts`, `src/prompts/cardBuilder.v1.ts`, `src/application/card/{cardBuilderOutput,CardBuilder}.ts`, `src/app/api/card/route.ts`, `src/client/cardClient.ts`, `src/components/FollowUpDraft.tsx`, `tests/domain/followUp.test.ts`, `tests/application/cardBuilder.test.ts`, `tests/app/cardRoute.test.ts`.
+REPLACE: `src/server/providers.ts` (+`createCardBuilder`), `src/client/useDebrief.ts` (final card state), `src/components/{CardPreview,DebriefScreen}.tsx`, `tests/application/jsonSchema.test.ts`, docs.
+DELETE: none.
+
+## Tests executed (T2.2), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **184/184 tests** (25 files) · build OK (`/api/card` dynamic).
+- Unit and browser E2E as logged in TEST_PLAN.md (stand-in model). **Not tested:** the real model's extraction and draft quality.
+
+## Live check for the user (T2.2)
+Run one debrief on your Mac (`npm run dev`). On the card screen check: the yellow "Building your final card…" note disappears within a few seconds; the follow-up draft mentions only what the customer said and what you promised; it doesn't claim the customer agreed to anything they didn't. Screenshot the card and send it.
 
 ## Files added/changed in T2.1
 ADD: `src/domain/{scoring,nextBestAction}.ts`, `src/components/ScorePanel.tsx`, `tests/domain/{scoring,nextBestAction}.test.ts`.
@@ -138,8 +152,7 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.2 CardBuilder + `/api/card` (final card + follow-up draft)
-- After the closing turn, one extraction call over the **whole** transcript (spec: card fields + a follow-up draft in the rep's language, ≤ 600 chars, only what the customer said and what the rep promised, never an agreement that didn't happen).
-- Grounding re-applied; score and NBA from T2.1 code; the extractor never returns a score.
-- Fallback: if extraction fails, keep the interview's working card and show "follow-up unavailable, try again".
-- AC: ungrounded → Unknown; follow-up never mentions an Unknown field as fact; tests with a fake LLM; e2e card shows the draft.
+## Next task: T2.3 Card editing + editable follow-up
+- Rep can edit each field's value and label inline (Evidence / Impression / Unknown); emptying a value makes it Unknown; edited fields get `editedByRep`; score and NBA recompute instantly (same domain code).
+- Follow-up draft becomes an editable textarea (`editedByRep: true` once changed), with a character count (≤ 600).
+- AC: unit tests for edit rules (empty → Unknown, flag set, score recomputed); at 360 px the labels, score reasons and editor are readable; e2e edit changes the score.

@@ -29,7 +29,7 @@ Invariants (Zod refinements + `domain/grounding`):
 | **[added]** Customer actions (needed for criterion 5) | `customerActions: Labelled & { actions: string[] }` | Yes |
 | Reality score | `realityScore: RealityScore` (code) | "Computed" |
 | Next best action | `nextBestAction: { text: string }` (code, ADR-010) | No |
-| Follow-up draft | `followUp: { text: string; language: "en"\|"hi"\|"hinglish"; editedByRep: boolean }` | No |
+| Follow-up draft | `followUp: { text: string; language: "en"\|"hi"\|"hinglish"; source: "model"\|"template"; editedByRep: boolean }` (`src/domain/followUp.ts`) | No |
 | **[added]** meta | `{ schemaVersion: "1"; promptVersion; sttModel; llmModel; questionsAsked; debriefDurationMs; createdAt }` | No |
 
 `dateProposedBy: "agreed"` = the rep proposed and the customer explicitly accepted. That counts for criterion 2 ("proposed or agreed to").

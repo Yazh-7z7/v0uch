@@ -1,23 +1,47 @@
 import { summaryRows } from "@/client/cardSummary";
 import { latencyRows } from "@/client/debriefSession";
+import type { FinalCardState } from "@/client/useDebrief";
 import { nextBestAction } from "@/domain/nextBestAction";
 import { scoreCard } from "@/domain/scoring";
 import type { Session } from "@/domain/session";
+import { FollowUpDraft } from "./FollowUpDraft";
 import { LabelBadge } from "./LabelBadge";
 import { ScorePanel } from "./ScorePanel";
 
-/** Visit-card preview after the debrief: fields, reality score and next best action. Edits, follow-up and exports come in T2.2–T2.4. */
-export function CardPreview({ session }: { session: Session }) {
-  const rows = summaryRows(session.card);
+/**
+ * Visit card after the debrief: reality score, next best action, fields and the follow-up draft.
+ * Shows the interview's working card until the final extraction pass (T2.2) returns. Edits and exports: T2.3–T2.4.
+ */
+export function CardPreview({ session, finalCard, onRetry }: { session: Session; finalCard: FinalCardState; onRetry: () => void }) {
+  const built = finalCard.status === "ready" ? finalCard.result : null;
+  const card = built?.card ?? session.card;
+  const flags = built?.flags ?? session.flags;
+  const rows = summaryRows(card);
   const timings = latencyRows(session);
-  const score = scoreCard(session.card, session.flags);
-  const action = nextBestAction(session.card, score);
+  const score = scoreCard(card, flags);
+  const action = nextBestAction(card, score);
   return (
     <div className="mt-4 space-y-4">
+      {finalCard.status === "loading" && (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-live="polite">
+          Building your final card from the whole conversation…
+        </p>
+      )}
+      {finalCard.status === "error" && (
+        <div role="alert" className="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm">
+          <p className="font-medium text-orange-900">Showing the interview card. The final pass and follow-up draft failed.</p>
+          <p className="mt-1 text-orange-900/80">{finalCard.failure.message}</p>
+          {finalCard.failure.retryable && (
+            <button type="button" onClick={onRetry} className="mt-3 rounded-lg bg-orange-700 px-4 py-2 font-medium text-white">
+              Try again
+            </button>
+          )}
+        </div>
+      )}
       <ScorePanel score={score} action={action} />
       <div className="rounded-xl border border-line bg-white">
         <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
-          Visit card <span className="font-normal text-muted">(preview)</span>
+          Visit card {!built && <span className="font-normal text-muted">(from the interview)</span>}
         </h2>
         <ul className="divide-y divide-line">
           {rows.map((row) => (
@@ -28,13 +52,15 @@ export function CardPreview({ session }: { session: Session }) {
               </div>
               <p className={`mt-1 text-sm ${row.value ? "" : "text-muted"}`}>{row.value ?? "Not established"}</p>
               {row.sourceQuote && <p className="mt-1 text-xs text-muted">You said: “{row.sourceQuote}”</p>}
-              {session.flags[row.field]?.includes("ungrounded") && (
+              {flags[row.field]?.includes("ungrounded") && (
                 <p className="mt-1 text-xs text-impression">Marked unknown: the quote wasn&apos;t found in what you said.</p>
               )}
             </li>
           ))}
         </ul>
       </div>
+
+      {built && <FollowUpDraft followUp={built.followUp} />}
 
       <details className="rounded-xl border border-line bg-white px-4 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Turn timings (ms)</summary>

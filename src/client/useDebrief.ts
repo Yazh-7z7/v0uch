@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Session, TurnLatency } from "@/domain/session";
 import type { ApiFailure } from "./apiClient";
+import { requestFinalCard, type BuiltCardResult } from "./cardClient";
 import { createSession, withLastTurnLatency } from "./debriefSession";
 import type { Recording } from "./recorder";
 import { uploadForTranscription } from "./transcribeClient";
@@ -20,6 +21,12 @@ export type DebriefStage =
   | { name: "error"; step: "transcribe" | "turn"; failure: ApiFailure }
   | { name: "done" };
 
+export type FinalCardState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; result: BuiltCardResult }
+  | { status: "error"; failure: ApiFailure };
+
 /**
  * The turn-based voice loop (ARCHITECTURE §4): speak → listen → transcribe → /api/turn → speak …
  * Holds UI state only; every interview rule lives in DebriefService on the server.
@@ -33,6 +40,7 @@ export function useDebrief() {
     setSessionState(s);
   }, []);
   const [stage, setStage] = useState<DebriefStage>({ name: "idle" });
+  const [finalCard, setFinalCard] = useState<FinalCardState>({ status: "idle" });
   const [stopMode, setStopMode] = useState<StopMode>("auto");
   const [voiceOn, setVoiceOn] = useState(true);
   const stopModeRef = useRef(stopMode);
@@ -79,6 +87,15 @@ export function useDebrief() {
     [tts, listen, setSession],
   );
 
+  /** Final extraction pass (T2.2). Started as soon as the session is final, while the closing line is spoken. */
+  const buildCard = useCallback(async (s: Session) => {
+    const gen = generation.current;
+    setFinalCard({ status: "loading" });
+    const result = await requestFinalCard(s);
+    if (gen !== generation.current) return;
+    setFinalCard(result.ok ? { status: "ready", result } : { status: "error", failure: result });
+  }, []);
+
   const submitAnswer = useCallback(
     async (text: string, repLatency: TurnLatency, since: number) => {
       const current = sessionRef.current;
@@ -93,9 +110,10 @@ export function useDebrief() {
         return;
       }
       setSession(result.session);
+      if (result.session.phase === "final") void buildCard(result.session);
       await sayThenListen(result.session, result.agentTurn.text, gen, { since, llmMs: result.llmMs });
     },
-    [sayThenListen, setSession],
+    [sayThenListen, setSession, buildCard],
   );
 
   const transcribe = useCallback(
@@ -153,6 +171,10 @@ export function useDebrief() {
     if (s) listen(s.phase === "opening" ? "opening" : "answer");
   }, [listen, resetRecorder]);
 
+  const retryCard = useCallback(() => {
+    if (sessionRef.current) void buildCard(sessionRef.current);
+  }, [buildCard]);
+
   const retry = useCallback(() => {
     const r = retryRef.current;
     if (r?.step === "transcribe") void transcribe(r.recording);
@@ -164,6 +186,7 @@ export function useDebrief() {
     tts.cancel();
     resetRecorder();
     setSession(null);
+    setFinalCard({ status: "idle" });
     setStage({ name: "idle" });
   }, [tts, resetRecorder, setSession]);
 
@@ -176,5 +199,5 @@ export function useDebrief() {
 
   useEffect(() => () => tts.cancel(), [tts]);
 
-  return { session, stage, recorder, stopMode, setStopMode, voiceOn, toggleVoice, begin, answerTyped, answerAgain, retry, restart };
+  return { session, stage, finalCard, retryCard, recorder, stopMode, setStopMode, voiceOn, toggleVoice, begin, answerTyped, answerAgain, retry, restart };
 }

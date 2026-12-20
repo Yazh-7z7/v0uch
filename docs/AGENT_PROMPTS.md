@@ -22,8 +22,8 @@ The prompts live as versioned TypeScript modules in `src/prompts/` (interviewer 
 - "Maine Friday bola, unhone haan kaha" → nextStep EVIDENCE, `agreed`.
 - "Pata nahi aur kaun decide karega" → decisionMakers `othersUnknown: true`, no re-ask.
 
-## 2. Card-builder prompt (`extractor.v1.md`)
-Input: the complete transcript (agent questions + rep turns + spoken correction). Output: all card fields **except** `realityScore` and `nextBestAction` (both code), plus `followUp`: a short message to the customer in the rep's language, suitable for WhatsApp/SMS/email (≤ 600 chars). It references only what the customer actually said and what the rep promised. It never claims an agreement that didn't happen.
+## 2. Card-builder prompt (`src/prompts/cardBuilder.v1.ts`)
+Input: the complete transcript (agent questions + rep turns + spoken correction). Output: all card fields **except** `realityScore` and `nextBestAction` (both code), plus `followUp`: a short message to the customer in the rep's language, suitable for WhatsApp/SMS/email (≤ 600 chars). It references only what the customer actually said and what the rep promised. It never claims an agreement that didn't happen. Code backstops (ADR-022): grounding re-applied; drafts that are empty, over 600 chars, contain placeholders, or use commitment words ("agreed", "confirmed", "pakka hua"…) without a customer-backed next step are replaced by a code template built only from Evidence and the promise.
 
 ## 3. Rep-simulator prompt (harness only, `harness/prompts/rep-simulator.v1.md`)
 Spec: *an LLM that knows the truth and plays one of five personas*.
@@ -38,3 +38,4 @@ Each turn sends: the system prompt, the budget state, the current card as JSON, 
 | Version | Date | Change |
 |---|---|---|
 | interviewer.v1 | 2026-12-20 | First version (T1.4). One structured output per turn: updated card + language + acknowledgement + `decision` (ask/readback) + one question with `targetField`, or the read-back. Correction mode returns the corrected card + a closing line. Each turn's user message carries MODE, QUESTIONS_ASKED n of 5, BUDGET_EXHAUSTED, FIELDS_ALREADY_ASKED, CURRENT_CARD and the conversation. Code still enforces the cap, drops redundant questions, strips extra questions from the acknowledgement and downgrades ungrounded quotes. **Not yet run against the real model.** |
+| cardBuilder.v1 | 2026-12-20 | First version (T2.2). One call after the debrief over the whole conversation + working card; returns the final card, language and a follow-up draft (≤ 450 chars asked, 600 enforced). Never returns a score. **Not yet run against the real model.** |

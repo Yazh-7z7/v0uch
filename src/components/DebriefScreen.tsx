@@ -139,7 +139,7 @@ export function DebriefScreen() {
         </div>
       )}
 
-      {stage.name === "done" && <CardPreview session={session} />}
+      {stage.name === "done" && <CardPreview session={session} finalCard={d.finalCard} onRetry={d.retryCard} />}
 
       {typing && canAnswer && (
         <div className="mt-4">

@@ -1,4 +1,5 @@
 import "server-only";
+import { CardBuilder } from "@/application/card/CardBuilder";
 import { DebriefService } from "@/application/debrief/DebriefService";
 import type { LanguageModelProvider, SpeechToTextProvider } from "@/application/ports";
 import { GroqChatLLM } from "@/providers/groq/GroqChatLLM";
@@ -33,4 +34,8 @@ export function createLanguageModel(config: ServerConfig): LanguageModelProvider
 
 export function createDebriefService(config: ServerConfig): DebriefService {
   return new DebriefService(createLanguageModel(config), config.MAX_FOLLOW_UP_QUESTIONS);
+}
+
+export function createCardBuilder(config: ServerConfig): CardBuilder {
+  return new CardBuilder(createLanguageModel(config));
 }

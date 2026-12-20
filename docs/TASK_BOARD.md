@@ -25,8 +25,8 @@ AC: EN/HI/Hinglish samples transcribed; empty → 422; oversize → 413; provide
 AC: unit tests for the 5-cap, post-final 409, "I don't know", malformed output; a full spoken debrief on a phone ending in a **two-sentence read-back** and a correction turn. — **DONE (committed)**: all unit ACs pass and the full loop runs end to end in a browser against a Groq stand-in. **Pending:** a real Groq conversation (user's Mac) and a real phone (T2.5).
 
 ## Step 2: Card (~1 h)
-**T2.1 Scoring + NBA** (pure domain). AC: 32 combinations plus the golden spec example; NBA matches the spec example. — **DONE (READY TO COMMIT)**. Also shown on the card preview (score, per-criterion reasons, NBA).
-**T2.2 CardBuilder + `/api/card`** (extraction, grounding, follow-up draft). AC: E/I/U badges with quotes; ungrounded → Unknown. — TODO
+**T2.1 Scoring + NBA** (pure domain). AC: 32 combinations plus the golden spec example; NBA matches the spec example. — **DONE (committed)**. Also shown on the card preview (score, per-criterion reasons, NBA).
+**T2.2 CardBuilder + `/api/card`** (extraction, grounding, follow-up draft). AC: E/I/U badges with quotes; ungrounded → Unknown. — **DONE (READY TO COMMIT)**; real-model quality untested (needs the user's Mac).
 **T2.3 Card UI + corrections.** Inline edits, score recompute, editable follow-up. AC: on a 360 px screen the score explanation and labels are readable. — TODO
 **T2.4 Exports.** JSON card, session log, WhatsApp/SMS/email links, copy. AC: round-trip and encoding tests; nothing is auto-opened or auto-sent. — TODO
 **T2.5 Deploy to Vercel.** AC: HTTPS URL; full debrief on Android Chrome and iOS Safari; Start→card time logged. — BLOCKED (needs Vercel access + key)
