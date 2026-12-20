@@ -15,3 +15,4 @@ Antigravity records every commit it makes here, after pushing. **Claude never ed
 | 2026-12-21 | T2.4 | `7807e2f` | `feat(export): JSON card and session log downloads, WhatsApp/SMS/email share links` | `origin/main` |
 | 2026-12-21 | T2.5 | `d320b81` | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` | `origin/main` |
 | 2026-12-21 | T2.6 | `235d503` | `feat(ui): web-first dark redesign with design tokens, voice visual and new visit card layout` | `origin/main` |
+| 2026-12-21 | README | `4513f44` | `docs(readme): deliverables checklist, screenshots, architecture and status` | `origin/main` |
