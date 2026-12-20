@@ -39,12 +39,17 @@ The literal alternative (3/5) was rejected by the user on 2026-12-20.
 - "I don't know who else decides" → `othersUnknown: true` → criterion 3 ✗ even if one person is named.
 - A date the rep proposed that the customer explicitly accepted ("she said Friday works") → `agreed` → ✓.
 
-## Next best action (ADR-010)
-`Deliver: {repPromise} today` (if there is a promise), followed by the first unmet criterion in order 2 → 3 → 4 → 1 → 5:
-- 2 → "Ask {customer} to pick a specific time for the next conversation."
-- 3 → "Ask who else is involved, and request a call with all decision makers." (If people are known: "ask for a call with both/all decision makers.")
-- 4 → "Ask what would stop them going ahead."
-- 1 → "Ask what specifically appeals to them about {product}."
-- 5 → "Ask for one concrete step: documents or a quote request."
+## Next best action (ADR-010, revised in T2.1)
+Implemented in `src/domain/nextBestAction.ts` as `nextBestAction(card, score)`. Two parts, joined with "; ":
+1. **The rep's promise, if any** (not UNKNOWN): "{promise} today".
+2. **The first unmet criterion**, in priority order 2 → 3 → 4 → 1 → 5:
+   - 2 (no customer-backed date): if two or more decision makers are known as Evidence → "ask for a call with both/all decision makers" (one call with everyone is how the date gets agreed); otherwise "ask {customer} to pick a specific time for the next conversation".
+   - 3 → "ask who else is involved in the decision, and request a call with all of them" (or "ask who decides…" if nobody is named).
+   - 4 → "ask what would stop them from going ahead".
+   - 1 → "ask what specifically appeals to them about {product}".
+   - 5 → "ask for one concrete step, such as sharing documents or requesting a quote".
+   - All met → "Confirm the agreed next step on the agreed date." (or "then confirm…" after a promise).
 
-The spec example produces: "Deliver: send a comparison sheet today. Ask for a call with both decision makers." ✓
+**Spec example:** "Send a comparison sheet today; ask for a call with both decision makers." The spec shows "Send the sheet today; ask for a call with both decision makers": same action, the promise text is reused verbatim rather than shortened. Golden test: `tests/domain/nextBestAction.test.ts`.
+
+Why the revision: the first draft took "the first unmet criterion" literally, which for the spec card (criterion 3 met, 2 unmet) would give "Ask Prospect to pick a specific time…", not the spec's call with both decision makers. The spec's action closes the date gap *through* the known decision makers, so rule 2 now does exactly that.

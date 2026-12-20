@@ -38,3 +38,20 @@ export function scriptedLLM(outputs: Array<unknown | Error>) {
   };
   return { llm, requests };
 }
+
+/** The spec's example card (Problem Statement p.3), which shows 2/5. */
+export function specExampleCard(): WorkingCard {
+  const c = emptyCard();
+  c.context = { customerRef: "Prospect", product: "insurance policy", setting: "home visit" };
+  c.interest = {
+    label: "EVIDENCE",
+    quote: "The premium feels high. I'll discuss it with my spouse and get back to you.",
+    signal: "neutral_or_hedge",
+    sourceQuote: "The premium feels high. I'll discuss it with my spouse and get back to you.",
+  };
+  c.nextStep = { label: "IMPRESSION", action: "call", date: "Friday", dateProposedBy: "rep", sourceQuote: null };
+  c.decisionMakers = { label: "EVIDENCE", people: ["customer", "spouse"], othersUnknown: false, sourceQuote: "I'll discuss it with my spouse" };
+  c.objection = { label: "EVIDENCE", text: "price compared with an existing policy", sourceQuote: "it costs more than my existing policy" };
+  c.repPromise = { label: "EVIDENCE", text: "send a comparison sheet", sourceQuote: "I promised to send a comparison sheet" };
+  return c;
+}

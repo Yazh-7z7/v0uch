@@ -30,7 +30,7 @@ Format: context → decision → alternatives → trade-offs. Status: **Proposed
 **Proposed.** Every EVIDENCE field's `sourceQuote` must appear in the rep's transcript after normalisation (case, punctuation, whitespace, Unicode NFC). Ungrounded EVIDENCE is downgraded to UNKNOWN and flagged `ungrounded`. This is the code backstop for "never invent a fact" and for the 0-fabrication metric.
 
 ## ADR-010 Next best action is rule-based
-**Proposed, revised to match the spec example** ("Send the sheet today; ask for a call with both decision makers"). Composition: (a) if the rep promised something, "Deliver: {promise} today"; then (b) the template for the first unmet criterion in priority 2 → 3 → 4 → 1 → 5. The LLM only writes the follow-up draft.
+**Accepted (T2.1).** Composition: (a) if the rep promised something, "{promise} today"; then (b) the template for the first unmet criterion in priority 2 → 3 → 4 → 1 → 5. For criterion 2 with two or more known decision makers, the template is "ask for a call with both/all decision makers", which reproduces the spec example ("Send the sheet today; ask for a call with both decision makers"). Exact templates: SCORING_RULES.md. The LLM only writes the follow-up draft. Alternative: let the LLM write the NBA (rejected: not testable, can drift from the score).
 
 ## ADR-011 Corrections: one spoken correction turn, plus inline edits
 **Proposed.** After the two-sentence read-back, the rep speaks a correction. This is one extraction pass and doesn't count toward the 5 questions. The rep can also edit fields and the follow-up inline. Edits are flagged `editedByRep`, and the score is recomputed in code.

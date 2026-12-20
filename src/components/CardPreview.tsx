@@ -1,14 +1,20 @@
 import { summaryRows } from "@/client/cardSummary";
 import { latencyRows } from "@/client/debriefSession";
+import { nextBestAction } from "@/domain/nextBestAction";
+import { scoreCard } from "@/domain/scoring";
 import type { Session } from "@/domain/session";
 import { LabelBadge } from "./LabelBadge";
+import { ScorePanel } from "./ScorePanel";
 
-/** Interim visit-card preview after the debrief (T1.4). Score, edits, follow-up and exports come in T2.x. */
+/** Visit-card preview after the debrief: fields, reality score and next best action. Edits, follow-up and exports come in T2.2–T2.4. */
 export function CardPreview({ session }: { session: Session }) {
   const rows = summaryRows(session.card);
   const timings = latencyRows(session);
+  const score = scoreCard(session.card, session.flags);
+  const action = nextBestAction(session.card, score);
   return (
     <div className="mt-4 space-y-4">
+      <ScorePanel score={score} action={action} />
       <div className="rounded-xl border border-line bg-white">
         <h2 className="border-b border-line px-4 py-3 text-base font-semibold">
           Visit card <span className="font-normal text-muted">(preview)</span>

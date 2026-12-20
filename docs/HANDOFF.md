@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T1.4 Debrief agent + speech out_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T2.1 Reality score + next best action_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -28,7 +28,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T1.4 Debrief agent + spe
 |---|---|---|
 | Step 0 docs, T1.1 scaffold, T1.2 recorder | Committed by the user/Antigravity on 2026-12-20 (hash in `docs/COMMITS.md`) | (done) |
 | T1.3 Speech-to-text + change-pack workflow | Committed (hash in `docs/COMMITS.md`) | (done) |
-| T1.4 Debrief agent + speech out | **READY TO COMMIT** | `feat(agent): adaptive evidence interview with 5-question cap, read-back and spoken replies` |
+| T1.4 Debrief agent + speech out | Committed (hash in `docs/COMMITS.md`) | (done) |
+| T2.1 Reality score + next best action | **READY TO COMMIT** | `feat(scoring): deterministic reality score and rule-based next best action` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -37,12 +38,13 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T1.4 Debrief agent + spe
 | `v0uch-T1.2.tar.gz` (full folder) | + T1.2 recorder |
 | `v0uch-T1.3-changes.zip` (change pack) | T1.3 speech-to-text, change-pack workflow docs, `docs/COMMITS.md` (created once, then Antigravity's) |
 | `v0uch-T1.4-changes.zip` (change pack) | T1.4 interview loop; deletes `RecorderCheck.tsx` and `TranscriptPanel.tsx` |
+| `v0uch-T2.1-changes.zip` (change pack) | T2.1 scoring + NBA (no deletions) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T1.3 are committed. **T1.4 is done (READY TO COMMIT).** The home screen is now the real debrief: Start → v0uch speaks the opening question → the rep talks (auto-stop on pause / Done / push-to-talk / Type instead) → Whisper → `/api/turn` → v0uch speaks one question (≤ 5, "Question n of 5") → … → two-sentence read-back → one correction turn → closing line → visit-card **preview** (labels + source quotes + turn timings). Score, NBA, editing, follow-up and exports are T2.x.
+Step 0 and T1.1–T1.4 are committed. **T2.1 is done (READY TO COMMIT).** After a debrief, the card preview now shows the **reality score (0–5, computed by code)** with a reason for every criterion, and a **rule-based next best action**. Still to come: CardBuilder from the full transcript + follow-up draft (T2.2), editing (T2.3), exports (T2.4), deployment (T2.5).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -52,6 +54,17 @@ Step 0 and T1.1–T1.3 are committed. **T1.4 is done (READY TO COMMIT).** The ho
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.
+
+## Files added/changed in T2.1
+ADD: `src/domain/{scoring,nextBestAction}.ts`, `src/components/ScorePanel.tsx`, `tests/domain/{scoring,nextBestAction}.test.ts`.
+REPLACE: `src/components/CardPreview.tsx` (shows score + NBA), `tests/helpers/fixtures.ts` (+ spec example card), docs (`SCORING_RULES`, `DECISIONS` ADR-010, `TASK_BOARD`, `TEST_PLAN`, `HANDOFF`).
+DELETE: none.
+
+## Tests executed (T2.1), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **170/170 tests** (22 files) · build OK.
+- 32/32 combinations; the spec's example card = **2/5**; NBA = "Send a comparison sheet today; ask for a call with both decision makers." (spec: "Send the sheet today; ask for a call with both decision makers").
+- Browser E2E (local Groq stand-in): the card preview shows 1/5 with reasons and an NBA.
+- Spec mismatch found and resolved: ADR-010 as first written ("first unmet criterion") wouldn't reproduce the spec's NBA; rule 2 now asks for a call with all known decision makers (SCORING_RULES.md explains).
 
 ## Files added/changed in T1.4
 ADD: `src/domain/{visitCard,grounding,session,questionBudget,readbackTemplate}.ts`, `src/prompts/interviewer.v1.ts`, `src/application/jsonSchema.ts`, `src/application/debrief/{agentOutput,prompting,DebriefService}.ts`, `src/providers/groq/GroqChatLLM.ts`, `src/app/api/turn/route.ts`, `src/client/{apiClient,turnClient,tts,debriefSession,useDebrief,cardSummary}.ts`, `src/components/{DebriefScreen,CardPreview,LabelBadge}.tsx`, tests: `tests/helpers/fixtures.ts`, `tests/domain/{grounding,questionBudget,readbackTemplate}.test.ts`, `tests/application/{debriefService,jsonSchema}.test.ts`, `tests/providers/groqChat.test.ts`, `tests/app/turnRoute.test.ts`, `tests/client/{turnClient,tts,debriefSession}.test.ts`.
@@ -125,7 +138,8 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.1 Scoring + next best action (pure domain)
-- `src/domain/realityScore.ts`: five criteria per SCORING_RULES.md (ADR-008/009/013): only grounded EVIDENCE counts; criterion 1 needs `interest.signal === "positive"`; criterion 2 needs a date with `dateProposedBy ∈ {customer, agreed}`; criterion 3 needs decision makers as EVIDENCE with `othersUnknown === false`; criterion 4 objection EVIDENCE; criterion 5 a customer action EVIDENCE. Returns score 0–5 plus per-criterion met/reason.
-- `src/domain/nextBestAction.ts`: rule-based NBA from the first unmet criterion (ADR-010), matching the spec example.
-- AC: tests over all 32 combinations; the spec's golden example scores exactly 2/5; NBA matches the spec example; no LLM import possible (lint boundary).
+## Next task: T2.2 CardBuilder + `/api/card` (final card + follow-up draft)
+- After the closing turn, one extraction call over the **whole** transcript (spec: card fields + a follow-up draft in the rep's language, ≤ 600 chars, only what the customer said and what the rep promised, never an agreement that didn't happen).
+- Grounding re-applied; score and NBA from T2.1 code; the extractor never returns a score.
+- Fallback: if extraction fails, keep the interview's working card and show "follow-up unavailable, try again".
+- AC: ungrounded → Unknown; follow-up never mentions an Unknown field as fact; tests with a fake LLM; e2e card shows the draft.
