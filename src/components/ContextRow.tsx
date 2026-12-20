@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ContextDraft } from "@/domain/cardEdits";
 import type { WorkingCard } from "@/domain/visitCard";
 
-const input = "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-base";
+const input = "mt-1.5 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-base text-cream focus:border-cream focus:outline-none";
 
 /** "Customer and context" (spec card row; not labelled). Use a first name or a made-up reference only. */
 export function ContextRow({ context, onSave }: { context: WorkingCard["context"]; onSave?: (d: ContextDraft) => void }) {
@@ -13,13 +13,13 @@ export function ContextRow({ context, onSave }: { context: WorkingCard["context"
   const summary = [context.customerRef, context.product, context.setting].filter(Boolean).join(" · ");
 
   return (
-    <div className="px-4 py-3">
+    <div className="px-5 py-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">Customer and context</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Customer and context</span>
         {onSave && !editing && (
           <button
             type="button"
-            className="text-sm text-brand underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-xs text-muted hover:border-line-strong hover:text-cream"
             onClick={() => {
               setD({ customerRef: context.customerRef ?? "", product: context.product ?? "", setting: context.setting ?? "" });
               setEditing(true);
@@ -29,10 +29,10 @@ export function ContextRow({ context, onSave }: { context: WorkingCard["context"
           </button>
         )}
       </div>
-      {!editing && <p className={`mt-1 text-sm ${summary ? "" : "text-muted"}`}>{summary || "Not established"}</p>}
+      {!editing && <p className={`mt-1.5 text-[15px] ${summary ? "text-cream" : "text-muted"}`}>{summary || "Not established"}</p>}
       {editing && onSave && (
         <form
-          className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3 text-sm"
+          className="mt-2 space-y-2 animate-rise rounded-xl border border-line bg-surface-2 p-4 text-sm"
           onSubmit={(e) => {
             e.preventDefault();
             onSave(d);
@@ -52,10 +52,10 @@ export function ContextRow({ context, onSave }: { context: WorkingCard["context"
             <input className={input} maxLength={120} value={d.setting} onChange={(e) => setD({ ...d, setting: e.target.value })} />
           </label>
           <div className="flex gap-2">
-            <button type="submit" className="flex-1 rounded-lg bg-ink py-2 font-semibold text-white">
+            <button type="submit" className="min-h-11 flex-1 rounded-xl bg-cream font-semibold text-bg hover:bg-cream-hi">
               Save
             </button>
-            <button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-lg border border-line py-2 font-medium">
+            <button type="button" onClick={() => setEditing(false)} className="min-h-11 flex-1 rounded-xl border border-line font-medium text-soft hover:text-cream">
               Cancel
             </button>
           </div>

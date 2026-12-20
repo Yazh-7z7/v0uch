@@ -31,6 +31,8 @@ AC: unit tests for the 5-cap, post-final 409, "I don't know", malformed output; 
 **T2.4 Exports.** JSON card, session log, WhatsApp/SMS/email links, copy. AC: round-trip and encoding tests; nothing is auto-opened or auto-sent. — **DONE (committed, deployed)**; real WhatsApp/SMS apps on phones untested (T2.5).
 **T2.5 Deploy to Vercel.** AC: HTTPS URL; full debrief on Android Chrome and iOS Safari; Start→card time logged. — **IN PROGRESS**: deployed at https://v0uch.vercel.app; first live run found F-005/F-006/F-007, fixes READY TO COMMIT; phone runs pending (user)
 
+**T2.6 Web-first dark redesign** (user request). Token-based theme (black/dark brown/brown/cream), Geist fonts, landing with start panel, live interview with mic-driven voice visual + conversation log on wide screens, visit card with score ring, sticky score on desktop, restyled editors/exports/errors. AC: all existing flows and wording-based tests pass on phone and desktop; no overflow at 360 px; reduced motion respected. — **DONE (READY TO COMMIT)**
+
 ## Step 3: Harness (~1.5 h)
 **T3.1 Truth generator** (seeded). **T3.2 LLM rep simulator** with 5 personas and hidden disclosures. **T3.3 Runner** (same DebriefService/prompt; TPM/TPD-aware throttle; **resumable across days** by seed; daily token budget stop; `runs.jsonl`; `--seed`, `--replay`, `--resume`). **T3.4 Code scorer + report** (by persona, field, failure pattern with seeds; rule of three).
 AC: `npm run harness -- --runs 200 --seed N --resume` stops cleanly at the daily budget and continues later without repeating seeds; report shows all 5 metrics against the pre-fixed criteria; every miss is listed with its seed in FAILURE_LOG. — TODO

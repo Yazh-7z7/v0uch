@@ -33,7 +33,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | T2.2 Final card + follow-up draft | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.3 Card corrections + editable follow-up | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.4 Exports, share links, session log | Committed and deployed | (done) |
-| T2.5 Live-test fixes | **READY TO COMMIT** | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` |
+| T2.5 Live-test fixes | **READY TO COMMIT** (if not yet committed) | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` |
+| T2.6 Web-first dark redesign | **READY TO COMMIT** | `feat(ui): web-first dark redesign with design tokens, voice visual and new visit card layout` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -47,12 +48,20 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | `v0uch-T2.3-changes.zip` (change pack) | T2.3 card corrections (no deletions) |
 | `v0uch-T2.4-changes.zip` (change pack) | T2.4 exports + share links (no deletions) |
 | `v0uch-T2.5-changes.zip` (change pack) | Live-test fixes; **deletes** `src/prompts/interviewer.v1.ts` and `src/prompts/cardBuilder.v1.ts` (replaced by v2) |
+| `v0uch-T2.6-changes.zip` (change pack) | Web-first dark redesign; **deletes** `src/components/LevelMeter.tsx` (replaced by `VoiceOrb.tsx`). Apply after T2.5. |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T2.4 are committed. **Deployed at https://v0uch.vercel.app** (health OK, real models). The first live run (typed answers, real gpt-oss-20b) found three problems, now fixed in code and **READY TO COMMIT**: enthusiasm labelled Evidence (F-005), interview ending after 2 questions (F-006), free-tier rate limit failing the final card (F-007). Still untested: the fixes against the live model (after redeploy), real voice/Whisper, phones. Open decision for the user: Groq Developer tier for live use (ADR-024).
+Step 0 and T1.1–T2.4 are committed. **T2.6 (web-first dark redesign) is READY TO COMMIT** after T2.5. **Deployed at https://v0uch.vercel.app** (health OK, real models). The first live run (typed answers, real gpt-oss-20b) found three problems, now fixed in code and **READY TO COMMIT**: enthusiasm labelled Evidence (F-005), interview ending after 2 questions (F-006), free-tier rate limit failing the final card (F-007). Still untested: the fixes against the live model (after redeploy), real voice/Whisper, phones. User decision: **stay on the Groq free tier** for live use (ADR-024). Operating rules: one debrief at a time, ~1 minute between debriefs, no harness runs on a real-user test day.
+
+## T2.6 Web-first dark redesign (READY TO COMMIT)
+Design canvas (Claude artifact, owner-only): https://claude.ai/artifact/47gRFFN68rN9QRJTNkgi7a. Tokens in `src/app/globals.css` (ADR-025). No API, domain or prompt changes.
+ADD: `src/components/{Landing,VoiceOrb,QuestionProgress,ConversationLog,Wordmark}.tsx`, `src/components/ui/{Button,Panel,Notice,icons}.tsx`.
+DELETE: `src/components/LevelMeter.tsx`.
+REPLACE: `src/app/{globals.css,layout.tsx,page.tsx}`, `src/components/{DebriefScreen,CardPreview,ScorePanel,LabelBadge,StatusPill,ErrorPanel,FieldEditor,ContextRow,FollowUpDraft,ExportPanel}.tsx`, docs.
+Tests: `npm run check` 229/229, lint/typecheck clean, build OK; browser E2E on phone and desktop sizes passes (see TEST_PLAN).
 
 ## Files added/changed in T2.5 fixes
 ADD: `src/domain/customerWords.ts`, `src/domain/questionBank.ts`, `src/prompts/interviewer.v2.ts`, `src/prompts/cardBuilder.v2.ts`, `tests/domain/customerWords.test.ts`, `tests/domain/questionBank.test.ts`.
@@ -67,6 +76,7 @@ REPLACE: `src/domain/{visitCard,session,visitCardExport}.ts`, `src/application/d
 - The agent is **v0uch**, spoken "Vouch" (ADR-012).
 - STT default **whisper-large-v3** (ADR-005).
 - Harness on the **Groq free tier**, fewer than ~200 runs, accumulated across days, honest N reported (ADR-015).
+- Live app also stays on the **free tier** (ADR-024); rate-limit waits are a documented limitation.
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.

@@ -1,18 +1,25 @@
 import { DebriefScreen } from "@/components/DebriefScreen";
+import { Wordmark } from "@/components/Wordmark";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">v0uch</h1>
-        <p className="text-sm text-muted">Evidence over optimism.</p>
+    <div className="bg-grid relative flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-10 border-b border-line/60 bg-bg/80 backdrop-blur pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+          <div className="text-xl text-cream">
+            <Wordmark />
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-muted sm:inline">Evidence over optimism</span>
+            <span className="rounded-full border border-line px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-muted" title="English, Hindi or both">
+              EN · हिं · MIX
+            </span>
+          </div>
+        </div>
       </header>
-
-      <p className="mt-6 text-lg leading-snug">
-        Debrief your customer meeting in two minutes. Speak in English, Hindi or both.
-      </p>
-
-      <DebriefScreen />
-    </main>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 sm:px-8 lg:pt-12">
+        <DebriefScreen />
+      </main>
+    </div>
   );
 }

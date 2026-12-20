@@ -28,5 +28,8 @@
 18. **The customer-words check is a word list** (said, asked, told, bola, kaha, poocha, कहा…, or quotation marks). A real customer quote phrased unusually can be downgraded to Impression; the card says why and the rep can correct it.
 19. **Free-tier rate limits make live debriefs fragile** (F-007): 8K tokens/min means a fast debrief can hit a wait of up to 20 s, or a "try again in N min" message. The Developer tier removes this in practice (ADR-024).
 
+20. **Dark theme only** (ADR-025). There is no light mode; bright sunlight on a phone may make dim text harder to read. Body text contrast is ≥ 6:1 on the brown panels.
+21. **The card screen no longer shows v0uch's closing line** ("Your card is ready"); it is still spoken and kept in the conversation and session log.
+
 ## Questions at 1,000 users (spec, not addressed in this build)
 Calibration (does 4/5 close more than 2/5?), gaming (reps rehearse answers; rotate questions, track drift), playbooks per industry, cost and latency at evening peaks, privacy of customer names and data storage, more regional languages.

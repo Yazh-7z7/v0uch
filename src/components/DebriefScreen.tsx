@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { lastAgentTurn, lastRepText, progressLabel } from "@/client/debriefSession";
+import { lastAgentTurn, lastRepText } from "@/client/debriefSession";
 import { formatDuration } from "@/client/recorderState";
 import { useDebrief } from "@/client/useDebrief";
 import { MAX_QUESTIONS } from "@/domain/questionBudget";
+import type { Session } from "@/domain/session";
 import { CardPreview } from "./CardPreview";
+import { ConversationLog } from "./ConversationLog";
 import { ErrorPanel } from "./ErrorPanel";
-import { LevelMeter } from "./LevelMeter";
+import { Landing } from "./Landing";
+import { QuestionProgress } from "./QuestionProgress";
 import { StatusPill } from "./StatusPill";
+import { Button } from "./ui/Button";
+import { Notice } from "./ui/Notice";
+import { Eyebrow, Panel } from "./ui/Panel";
+import { KeyboardIcon, MicIcon } from "./ui/icons";
+import { VoiceOrb, type OrbMode } from "./VoiceOrb";
+
+type Debrief = ReturnType<typeof useDebrief>;
+
+const questionsAsked = (s: Session) => s.turns.filter((t) => t.role === "agent" && t.kind === "question").length;
 
 /** The debrief: v0uch asks, the rep answers by voice (or typing), up to 5 questions, read-back, correction, done. */
 export function DebriefScreen() {
@@ -26,28 +38,36 @@ export function DebriefScreen() {
     return () => clearInterval(id);
   }, [listening]);
 
+  if (!session) return <Landing onStart={d.begin} controls={<Controls d={d} />} />;
+
+  if (stage.name === "done") {
+    return (
+      <CardPreview
+        session={session}
+        finalCard={d.finalCard}
+        editable={d.editable}
+        onRetry={d.retryCard}
+        onRestart={d.restart}
+        onEditField={d.editField}
+        onEditContext={d.editContext}
+        onEditFollowUp={d.editFollowUp}
+      />
+    );
+  }
+
   const micError = stage.name === "listening" && rec.status === "error" ? rec.kind : null;
-  const status = (() => {
-    if (micError) return { label: "Mic problem", tone: "attention" as const };
-    switch (stage.name) {
-      case "idle":
-        return { label: "Ready", tone: "idle" as const };
-      case "speaking":
-        return { label: "v0uch is speaking", tone: "busy" as const };
-      case "listening":
-        return rec.status === "listening" ? { label: "Listening", tone: "live" as const } : { label: "Getting the mic…", tone: "busy" as const };
-      case "awaiting":
-        return { label: "Your turn", tone: "idle" as const };
-      case "transcribing":
-        return { label: "Hearing you…", tone: "busy" as const };
-      case "thinking":
-        return { label: "Thinking…", tone: "busy" as const };
-      case "error":
-        return { label: "Something went wrong", tone: "attention" as const };
-      case "done":
-        return { label: "Done", tone: "idle" as const };
-    }
-  })();
+  const status = statusFor(stage.name, rec.status, Boolean(micError));
+  const agent = lastAgentTurn(session);
+  const heard = stage.name === "thinking" ? stage.heard : lastRepText(session);
+  const canAnswer = !micError && (stage.name === "listening" || stage.name === "awaiting" || stage.name === "error" || stage.name === "speaking");
+  const orb: OrbMode = listening ? "listening" : stage.name === "speaking" ? "speaking" : stage.name === "thinking" || stage.name === "transcribing" ? "thinking" : "idle";
+  const hint = listening
+    ? recorder.level.isSpeech
+      ? "Hearing you"
+      : d.stopMode === "auto"
+        ? "I'll stop when you pause, or tap Done."
+        : "Tap Done when you've finished."
+    : null;
 
   const submitTyped = () => {
     d.answerTyped(typed);
@@ -55,173 +75,163 @@ export function DebriefScreen() {
     setTyping(false);
   };
 
-  if (!session) {
-    return (
-      <section className="mt-8 flex flex-1 flex-col">
-        <ol className="space-y-2 rounded-xl border border-line bg-white p-4 text-sm">
-          <li>1. Tell v0uch how the meeting went, in your own words.</li>
-          <li>2. Answer up to 5 short questions. &quot;I don&apos;t know&quot; is a fine answer.</li>
-          <li>3. Check the summary, correct anything wrong, and you&apos;re done.</li>
-        </ol>
-        <p className="mt-3 text-xs text-muted">
-          Only your debrief is recorded, never the customer meeting. Audio is sent once for transcription and not stored.
-        </p>
-        <Controls d={d} />
-        <button
-          type="button"
-          onClick={d.begin}
-          className="mt-3 w-full rounded-2xl bg-brand py-5 text-lg font-semibold text-white active:scale-[0.99]"
-        >
-          Start debrief
-        </button>
-      </section>
-    );
-  }
-
-  const agent = lastAgentTurn(session);
-  const heard = stage.name === "thinking" ? stage.heard : lastRepText(session);
-  const canAnswer = !micError && (stage.name === "listening" || stage.name === "awaiting" || stage.name === "error" || stage.name === "speaking");
-
   return (
-    <section className="mt-6 flex flex-1 flex-col">
-      <div className="flex items-center justify-between">
-        <StatusPill label={status.label} tone={status.tone} />
-        <span className="text-sm text-muted">
-          {listening ? <span className="font-mono tabular-nums">{formatDuration(now - rec.startedAt)}</span> : stage.name === "done" ? null : progressLabel(session, MAX_QUESTIONS)}
-        </span>
-      </div>
-
-      {agent && (
-        <div className="mt-5 rounded-xl border border-line bg-white p-4">
-          <p className="text-xs font-medium text-muted">v0uch</p>
-          <p className="mt-1 text-lg leading-snug" aria-live="polite">
-            {agent.text}
-          </p>
+    <div className="grid flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section className="flex min-w-0 flex-col">
+        <div className="flex items-center justify-between gap-3">
+          <StatusPill label={status.label} tone={status.tone} />
+          {listening && <span className="font-mono text-sm tabular-nums text-muted">{formatDuration(now - rec.startedAt)}</span>}
         </div>
-      )}
 
-      {heard && stage.name !== "done" && (
-        <div className="mt-3 rounded-xl bg-gray-50 p-3 text-sm">
-          <p className="text-xs font-medium text-muted">I heard</p>
-          <p className="mt-0.5">{heard}</p>
+        <div className="mt-6">
+          <QuestionProgress asked={questionsAsked(session)} max={MAX_QUESTIONS} />
         </div>
-      )}
 
-      {listening && (
-        <div className="mt-4">
-          <LevelMeter rms={recorder.level.rms} isSpeech={recorder.level.isSpeech} />
-          <p className="mt-2 text-xs text-muted">
-            {recorder.level.isSpeech ? "Hearing you" : d.stopMode === "auto" ? "I'll stop when you pause, or tap Done." : "Tap Done when you've finished."}
-          </p>
-        </div>
-      )}
-
-      {micError && (
-        <div className="mt-4">
-          <ErrorPanel kind={micError} onRetry={d.answerAgain} onType={() => setTyping(true)} />
-        </div>
-      )}
-
-      {stage.name === "error" && (
-        <div role="alert" className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm">
-          <p className="font-medium text-orange-900">{stage.step === "transcribe" ? "Couldn't transcribe that" : "Couldn't get v0uch's reply"}</p>
-          <p className="mt-1 text-orange-900/80">{stage.failure.message}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {stage.failure.retryable && (
-              <button type="button" onClick={d.retry} className="rounded-lg bg-orange-700 px-4 py-2 font-medium text-white">
-                Try again
-              </button>
-            )}
-            <button type="button" onClick={d.answerAgain} className="rounded-lg border border-orange-300 px-4 py-2 font-medium text-orange-900">
-              Say it again
-            </button>
-          </div>
-        </div>
-      )}
-
-      {stage.name === "done" && (
-        <CardPreview
-          session={session}
-          finalCard={d.finalCard}
-          editable={d.editable}
-          onRetry={d.retryCard}
-          onEditField={d.editField}
-          onEditContext={d.editContext}
-          onEditFollowUp={d.editFollowUp}
-        />
-      )}
-
-      {typing && canAnswer && (
-        <div className="mt-4">
-          <label htmlFor="typed" className="text-sm font-medium">
-            Type your answer
-          </label>
-          <textarea
-            id="typed"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            rows={3}
-            className="mt-1 w-full rounded-lg border border-line bg-white p-3 text-base"
-          />
-          <button
-            type="button"
-            disabled={!typed.trim()}
-            onClick={submitTyped}
-            className="mt-2 w-full rounded-xl bg-ink py-3 font-semibold text-white disabled:opacity-50"
-          >
-            Send answer
-          </button>
-        </div>
-      )}
-
-      <div className="mt-auto space-y-3 pt-6">
-        {stage.name !== "done" && <Controls d={d} />}
-        {listening ? (
-          <button type="button" onClick={recorder.stop} className="w-full rounded-2xl bg-ink py-5 text-lg font-semibold text-white active:scale-[0.99]">
-            Done
-          </button>
-        ) : stage.name === "awaiting" ? (
-          <button type="button" onClick={d.answerAgain} className="w-full rounded-2xl bg-brand py-5 text-lg font-semibold text-white">
-            Answer
-          </button>
-        ) : stage.name === "done" ? (
-          <button type="button" onClick={d.restart} className="w-full rounded-2xl bg-brand py-5 text-lg font-semibold text-white">
-            New debrief
-          </button>
-        ) : null}
-        {stage.name !== "done" && (
-          <div className="flex justify-between text-sm">
-            <button type="button" onClick={d.restart} className="text-muted underline">
-              Start over
-            </button>
-            {canAnswer && !typing && (
-              <button type="button" onClick={() => setTyping(true)} className="text-brand underline">
-                Type instead
-              </button>
-            )}
+        {agent && (
+          <div className="mt-8 animate-rise" key={agent.text}>
+            <Eyebrow className="text-cream">v0uch</Eyebrow>
+            <p className="mt-3 max-w-3xl text-2xl font-medium leading-snug tracking-tight text-cream sm:text-3xl" aria-live="polite">
+              {agent.text}
+            </p>
           </div>
         )}
-      </div>
-    </section>
+
+        <div className="flex flex-1 items-center justify-center py-8">
+          <VoiceOrb mode={orb} rms={recorder.level.rms} isSpeech={recorder.level.isSpeech} />
+        </div>
+        {hint && <p className="-mt-4 mb-6 text-center text-sm text-muted">{hint}</p>}
+
+        <div className="flex flex-col gap-4">
+          {heard && (
+            <Panel className="px-4 py-3">
+              <Eyebrow>I heard</Eyebrow>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-soft">“{heard}”</p>
+            </Panel>
+          )}
+
+          {micError && <ErrorPanel kind={micError} onRetry={d.answerAgain} onType={() => setTyping(true)} />}
+
+          {stage.name === "error" && (
+            <Notice
+              tone={stage.failure.code === "PROVIDER_RATE_LIMITED" ? "warning" : "danger"}
+              title={stage.step === "transcribe" ? "Couldn't transcribe that" : "Couldn't get v0uch's reply"}
+              actions={
+                <>
+                  {stage.failure.retryable && (
+                    <Button variant="primary" onClick={d.retry}>
+                      Try again
+                    </Button>
+                  )}
+                  <Button onClick={d.answerAgain}>Say it again</Button>
+                </>
+              }
+            >
+              {stage.failure.message}
+            </Notice>
+          )}
+
+          {typing && canAnswer && (
+            <Panel className="animate-rise p-4">
+              <label htmlFor="typed" className="text-sm font-medium text-cream">
+                Type your answer
+              </label>
+              <textarea
+                id="typed"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                rows={3}
+                autoFocus
+                className="mt-2 w-full rounded-xl border border-line bg-bg p-3 text-base text-cream placeholder:text-muted focus:border-cream focus:outline-none"
+              />
+              <div className="mt-3 flex gap-2">
+                <Button variant="primary" className="flex-1" disabled={!typed.trim()} onClick={submitTyped}>
+                  Send answer
+                </Button>
+                <Button onClick={() => setTyping(false)}>Cancel</Button>
+              </div>
+            </Panel>
+          )}
+
+          <div className="flex items-stretch gap-3">
+            {canAnswer && !typing && (
+              <Button size="xl" onClick={() => setTyping(true)} aria-label="Type instead">
+                <KeyboardIcon />
+                <span className="hidden sm:inline">Type instead</span>
+              </Button>
+            )}
+            {listening ? (
+              <Button variant="primary" size="xl" className="flex-1" onClick={recorder.stop}>
+                <span className="h-3 w-3 rounded-[3px] bg-bg" aria-hidden />
+                Done
+              </Button>
+            ) : stage.name === "awaiting" ? (
+              <Button variant="primary" size="xl" className="flex-1" onClick={d.answerAgain}>
+                <MicIcon />
+                Answer
+              </Button>
+            ) : (
+              <div className="flex min-h-14 flex-1 items-center justify-center rounded-xl border border-dashed border-line px-4 text-sm text-muted" aria-hidden>
+                {stage.name === "speaking" ? "v0uch is speaking…" : "One moment…"}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Controls d={d} />
+            <Button variant="ghost" onClick={d.restart} className="underline underline-offset-4">
+              Start over
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <aside className="hidden lg:block">
+        <Panel className="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto p-5">
+          <ConversationLog session={session} />
+        </Panel>
+      </aside>
+    </div>
   );
 }
 
-function Controls({ d }: { d: ReturnType<typeof useDebrief> }) {
+function statusFor(stage: string, recStatus: string, micError: boolean): { label: string; tone: "idle" | "live" | "busy" | "attention" } {
+  if (micError) return { label: "Mic problem", tone: "attention" };
+  switch (stage) {
+    case "speaking":
+      return { label: "v0uch is speaking", tone: "busy" };
+    case "listening":
+      return recStatus === "listening" ? { label: "Listening", tone: "live" } : { label: "Getting the mic…", tone: "busy" };
+    case "awaiting":
+      return { label: "Your turn", tone: "idle" };
+    case "transcribing":
+      return { label: "Hearing you…", tone: "busy" };
+    case "thinking":
+      return { label: "Thinking…", tone: "busy" };
+    case "error":
+      return { label: "Something went wrong", tone: "attention" };
+    default:
+      return { label: "Ready", tone: "idle" };
+  }
+}
+
+function Controls({ d }: { d: Debrief }) {
   return (
-    <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-      <label className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2">
-        <span>Stop when I pause</span>
-        <input
-          type="checkbox"
-          className="h-5 w-5 accent-brand"
-          checked={d.stopMode === "auto"}
-          onChange={(e) => d.setStopMode(e.target.checked ? "auto" : "push-to-talk")}
-        />
-      </label>
-      <label className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2">
-        <span>Speak aloud</span>
-        <input type="checkbox" className="h-5 w-5 accent-brand" checked={d.voiceOn} onChange={d.toggleVoice} />
-      </label>
+    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+      <Toggle label="Stop when I pause" checked={d.stopMode === "auto"} onChange={(on) => d.setStopMode(on ? "auto" : "push-to-talk")} />
+      <Toggle label="Speak aloud" checked={d.voiceOn} onChange={() => d.toggleVoice()} />
     </div>
+  );
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 hover:text-cream">
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span
+        className="relative h-5 w-9 rounded-full border border-line-strong bg-surface transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3.5 after:w-3.5 after:rounded-full after:bg-muted after:transition-transform peer-checked:border-cream peer-checked:bg-cream/15 peer-checked:after:translate-x-4 peer-checked:after:bg-cream peer-focus-visible:outline-2 peer-focus-visible:outline-cream"
+        aria-hidden
+      />
+      {label}
+    </label>
   );
 }
