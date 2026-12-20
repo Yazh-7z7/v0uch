@@ -12,7 +12,8 @@ Claude acts as technical lead, architect and implementation coordinator:
 - Reports status honestly: what works, what is stubbed, and what is untested.
 
 ## Working mode
-- Claude Code runs in a **cloud session** and sends the full folder as `v0uch-<ticket>.tar.gz` (without `node_modules`/`.next`) after each feature, plus a Bundle log entry in HANDOFF. The user applies it with `scripts/apply-bundle.mjs`. The user manages the local folder; Antigravity reviews, commits and pushes (AGENTS.md §5).
+- Claude Code runs in a **cloud session** and, after each feature, sends a **change pack**: `v0uch-<ticket>-changes.zip` containing only new and changed files (with paths), plus an explicit ADD / REPLACE / DELETE list. The user applies it; Antigravity reviews, commits and pushes (AGENTS.md §5).
+- Never include `docs/COMMITS.md` in a change pack. It belongs to Antigravity.
 - If Antigravity's review notes or edits come back, the user uploads the files. Re-read them before continuing.
 - At the end of each feature: run all checks, update docs, then set the feature to **READY TO COMMIT** in `docs/HANDOFF.md` with a proposed commit message. Don't commit or push yourself unless the user asks.
 - Ask the user for approval before each substantial feature (show the ticket first).

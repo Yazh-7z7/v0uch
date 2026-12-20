@@ -9,6 +9,8 @@ export interface TranscriptionResult {
   language?: string;
   /** Provider call duration measured on the server. */
   latencyMs: number;
+  /** 0..1: how likely the audio contained no speech (lowest across segments), if the provider reports it. */
+  noSpeechProbability?: number;
 }
 
 export interface SpeechToTextProvider {

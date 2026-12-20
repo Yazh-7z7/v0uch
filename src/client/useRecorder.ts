@@ -11,8 +11,17 @@ export type StopMode = "auto" | "push-to-talk";
 const MAX_DURATION_MS = 120_000;
 const MIN_DURATION_MS = 500;
 
-export function useRecorder() {
+export interface UseRecorderOptions {
+  /** Called once per successful recording (e.g. to upload it for transcription). */
+  onRecorded?: (recording: Recording) => void;
+}
+
+export function useRecorder(options: UseRecorderOptions = {}) {
   const [state, dispatch] = useReducer(recorderReducer, initialRecorderState);
+  const onRecordedRef = useRef(options.onRecorded);
+  useEffect(() => {
+    onRecordedRef.current = options.onRecorded;
+  });
   const [level, setLevel] = useState({ rms: 0, isSpeech: false });
   const recorderRef = useRef<MicRecorder | null>(null);
   const [lastRecording, setLastRecording] = useState<Recording | null>(null);
@@ -32,6 +41,7 @@ export function useRecorder() {
             stoppedBy: recording.stoppedBy,
           },
         });
+        onRecordedRef.current?.(recording);
       },
       (error: unknown) => dispatch({ type: "FAILED", kind: classifyMediaError(error) }),
     );

@@ -10,7 +10,7 @@
 5. **End-of-speech detection is a simple energy threshold** (ADR-017). It has only been verified in headless Chromium with a synthetic signal so far. Street noise can delay or trigger stops. The manual Done button and push-to-talk mode are the fallback.
 6. **Client-held session, no database.** Refreshing mid-debrief can lose state (mitigated with `sessionStorage`). A tampered client could replay history.
 7. **Browser TTS varies by phone.** A Hindi voice may be missing (falls back to on-screen text). Romanised Hinglish is read by an English voice.
-8. **Whisper on Hinglish** can mix scripts or garble names and numbers ("1.25 lakh"). The read-back step exists to catch this.
+8. **Whisper on Hinglish** can mix scripts or garble names and numbers ("1.25 lakh"). The read-back step exists to catch this. Very quiet answers may be rejected as silence (ADR-018) and need repeating.
 9. **Groq free tier (ADR-015).** About 200K tokens/day on gpt-oss-20b, shared by live use and the harness. That's ~6–8 live debriefs/day, and ~5–10 harness runs/day. The harness will end with **fewer than the spec's ~200 runs**, so its statistics are weaker (rule of three on the achieved N). Per-minute token caps can occasionally make a turn wait or retry.
 10. **No auth.** Anyone with the URL can spend API credit. Rotate the key after testing.
 11. **LLM simulator runs aren't bit-identical.** The seed fixes the truth and persona, and saved transcripts allow exact re-scoring.

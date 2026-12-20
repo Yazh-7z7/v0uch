@@ -1,6 +1,6 @@
 # HANDOFF: v0uch
 
-_Last updated: 2026-12-20 by Claude Code (cloud), after T1.2 Recorder + end-of-speech_
+_Last updated: 2026-12-20 by Claude Code (cloud), after T1.3 Speech-to-text_
 
 ## Current owner
 **Claude Code (cloud)**.
@@ -9,39 +9,38 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T1.2 Recorder + end-of-s
 - **Claude Code (cloud session)** plans and writes code, marks features READY TO COMMIT here, and sends the full folder bundle (`v0uch.tar.gz`, without `node_modules` and `.next`).
 - The **user** applies each bundle to their local `v0uch/` folder with **one command**, and manages it with **Antigravity**, which reviews, commits and pushes.
 
-### How to apply a bundle (every time, nothing else)
-```bash
-node scripts/apply-bundle.mjs ~/Downloads/v0uch-T1.2.tar.gz
-```
-Run it from inside the local `v0uch/` folder. It refuses to run if there are uncommitted changes, replaces project files with the bundle's (removing deleted files too), and never touches `.git`, `.env.local`, `node_modules` or `.next`. Then ask Antigravity: *"Show git status, run npm install and npm run check, then commit with the message in docs/HANDOFF.md → Commit queue."*
-**Very first time only** (no folder yet): unpack the bundle normally (`tar -xzf v0uch-T1.1.tar.gz`) and let Antigravity `git init` and commit.
+### How to apply a change pack (from T1.3 onward)
+1. Unzip `v0uch-<ticket>-changes.zip` **into** the `v0uch/` folder, overwriting when asked. It contains only new and changed files, with their folder paths.
+2. Delete any files the change list marks **DELETE**.
+3. `npm install` (only if `package.json` changed), then `npm run check`.
+4. Ask Antigravity to commit the READY TO COMMIT items below, push, and record the hash in `docs/COMMITS.md`.
+
+`scripts/apply-bundle.mjs` (full-folder bundles) still works, but is no longer the normal path.
 
 ### Rules that prevent confusion
-1. One bundle = one feature = one commit. Bundles are named `v0uch-<ticket>.tar.gz`.
-2. Always apply the whole bundle with the script. Never copy single files.
-3. Don't edit files locally between bundles. If Antigravity or the user changes something, upload the changed files to Claude before the next feature, or the next bundle overwrites them.
+1. One change pack = one feature = one commit.
+2. Don't edit files locally between packs. If you or Antigravity change something, send Claude the changed files first.
+3. Antigravity writes commit hashes **only** in `docs/COMMITS.md`, never in this file, so Claude's updates never overwrite them.
 4. If lost: `git status` shows what's different; `git checkout .` returns to the last commit.
 
-## Bundle log
-| Bundle | Contains | Commit message |
-|---|---|---|
-| `v0uch-T1.1.tar.gz` | Step 0 docs + spec, T1.1 scaffold, `scripts/apply-bundle.mjs` | see Commit queue |
-| `v0uch-T1.2.tar.gz` | Everything above + T1.2 recorder | If T1.1 isn't committed yet, commit T1.1 and T1.2 together, or apply T1.1 first |
-
-## Commit queue (Antigravity: commit in this order)
+## Commit queue
 | Feature | State | Proposed commit message |
 |---|---|---|
-| Step 0 planning docs + spec | **READY TO COMMIT** | `docs: establish v0uch planning, spec and handoff system` |
-| T1.1 Scaffold + bundle script | **READY TO COMMIT** | `chore(scaffold): set up Next.js, strict TypeScript, Tailwind, Zod, Vitest, ESLint and bundle apply script` |
-| T1.2 Recorder + end-of-speech | **READY TO COMMIT** | `feat(voice): add mic recorder with end-of-speech detection, push-to-talk and recoverable errors` |
+| Step 0 docs, T1.1 scaffold, T1.2 recorder | Committed by the user/Antigravity on 2026-12-20 (hash in `docs/COMMITS.md`) | (done) |
+| T1.3 Speech-to-text + change-pack workflow | **READY TO COMMIT** | `feat(stt): transcribe debrief audio with Groq Whisper via /api/transcribe` |
 
-Committing both together in one commit is fine too.
+## Delivery log
+| Delivery | Contains |
+|---|---|
+| `v0uch-T1.1.tar.gz` (full folder) | Step 0 docs + spec, T1.1 scaffold, `scripts/apply-bundle.mjs` |
+| `v0uch-T1.2.tar.gz` (full folder) | + T1.2 recorder |
+| `v0uch-T1.3-changes.zip` (change pack) | T1.3 speech-to-text, change-pack workflow docs, `docs/COMMITS.md` (created once, then Antigravity's) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0, T1.1 and **T1.2 are done.** The home screen is a working **mic check**: Start → records → stops automatically when the rep pauses (or Done / push-to-talk) → shows length, format and local playback. There's no transcription or agent yet (T1.3–T1.4).
+Step 0, T1.1, T1.2 and **T1.3 are done.** The home screen is a mic + transcription check: Start → record (auto end-of-speech / Done / push-to-talk) → upload → Groq Whisper → "What I heard" with language and timings (`sttMs`, `uploadAndSttMs`). There's no interview agent yet (T1.4).
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -51,6 +50,22 @@ Step 0, T1.1 and **T1.2 are done.** The home screen is a working **mic check**: 
 
 ## Key decisions
 ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no DB · ADR-007 LLM simulator · ADR-008/009 evidence-only scoring + grounding · ADR-010 rule-based NBA · ADR-013 positive-interest rule · ADR-014 build order · ADR-015 free-tier harness · ADR-016 TypeScript ~6.0 pin.
+
+## Files added/changed in T1.3
+ADD: `src/application/{errors.ts,transcribeTurn.ts}`, `src/providers/groq/{http.ts,GroqWhisperSTT.ts}`, `src/server/{audioUpload.ts,providers.ts,httpErrors.ts}`, `src/app/api/transcribe/route.ts`, `src/client/transcribeClient.ts`, `src/components/TranscriptPanel.tsx`, 5 test files under `tests/{providers,application,server,app,client}/`, `docs/COMMITS.md`.
+REPLACE: `src/application/ports.ts`, `src/server/config.ts`, `src/client/useRecorder.ts`, `src/components/RecorderCheck.tsx`, `.env.example`, `AGENTS.md`, `CLAUDE.md`, docs.
+
+## Tests executed (T1.3), actual results
+- `npm run check`: lint 0 problems · typecheck clean · **70/70 tests** (10 files) · build OK.
+- Unit (simulated Groq responses): exact request shape; language hint only when configured; 429 → retry honouring retry-after → success; repeated 5xx → `unavailable`; 401 → `auth`, no retry; 400 → reason surfaced; timeout and network errors; non-JSON and schema-violating replies. Upload validation (400/413/415/422). Silence filter. Route error mapping (no internal details leaked). Client upload.
+- **End to end in the browser against a local Groq stand-in** (`GROQ_BASE_URL=http://localhost:3199`): the real recording was uploaded as `debrief.webm` (186 KB) with `whisper-large-v3`, `verbose_json`, auto language and a Bearer key. Transcript shown; silence hallucination ("Thank you.", no_speech_prob 0.95) rejected with a friendly message; 429 retried once, then "service is busy"; "Try again" re-sent the same audio and succeeded.
+- **Not tested: a real Groq call** (`api.groq.com` is blocked in the cloud session). First live test on the user's Mac.
+- A test-code bug was found and fixed: `beforeEach(() => mock.mockReset())` returned the mock, which Vitest runs as a cleanup hook. Use braces.
+
+## Live check for the user (T1.3)
+1. `.env.local` contains `GROQ_API_KEY=...` (console.groq.com → API Keys).
+2. `npm run dev` → http://localhost:3000 → Start → speak English, then Hindi, then Hinglish.
+3. "What I heard" should match what you said. Note transcription time and anything garbled (names, numbers like "1.25 lakh") in FAILURE_LOG.md.
 
 ## Files added in T1.1
 `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs` (incl. layer-boundary rules), `vitest.config.mts`, `src/app/{layout.tsx,page.tsx,globals.css}`, `src/app/api/health/route.ts`, `src/server/config.ts`, `src/application/ports.ts`, `tests/server/config.test.ts`, `scripts/apply-bundle.mjs`.
@@ -79,7 +94,7 @@ ADR-002 VAD + manual stop · ADR-003 fetch adapters behind ports · ADR-004 no D
 4. npm prints ERESOLVE peer warnings (ESLint 10 vs eslint-config-next plugins). Harmless; see TECH_STACK.
 
 ## Environment variables (names only)
-`GROQ_API_KEY`, `GROQ_BASE_URL`, `STT_MODEL`, `STT_LANGUAGE`, `STT_MAX_BYTES`, `LLM_MODEL`, `LLM_REASONING_EFFORT`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_MS`, `LLM_MAX_RETRIES`, `MAX_FOLLOW_UP_QUESTIONS`, `SIM_LLM_MODEL`, `HARNESS_DAILY_TOKEN_BUDGET`, `HARNESS_RUNS`, `HARNESS_BASE_SEED`, `HARNESS_RPM`.
+`GROQ_API_KEY`, `GROQ_BASE_URL`, `STT_MODEL`, `STT_LANGUAGE`, `STT_MAX_BYTES`, `STT_TIMEOUT_MS`, `STT_MAX_RETRIES`, `LLM_MODEL`, `LLM_REASONING_EFFORT`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_MS`, `LLM_MAX_RETRIES`, `MAX_FOLLOW_UP_QUESTIONS`, `SIM_LLM_MODEL`, `HARNESS_DAILY_TOKEN_BUDGET`, `HARNESS_RUNS`, `HARNESS_BASE_SEED`, `HARNESS_RPM`.
 
 ## Commands
 ```bash
@@ -90,10 +105,11 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T1.3 `/api/transcribe` + Whisper adapter
-- `POST /api/transcribe` (multipart: `audio` file). Validate size (`STT_MAX_BYTES`), mime/extension (webm, mp4, m4a, ogg, wav), non-empty.
-- `GroqWhisperSTT` implementing `SpeechToTextProvider` via `fetch` (`/audio/transcriptions`, model from `STT_MODEL`, `response_format: verbose_json`, optional `STT_LANGUAGE`), with timeout and one retry on 5xx/429.
-- Audio never written to disk or logs. Return `{ text, language, sttMs }`.
-- Typed errors: 413 too large, 415 bad format, 422 empty audio / empty transcript, 502 provider error, 500 config.
-- Client: after a recording, upload it and show the transcript + `uploadAndSttMs` and `sttMs`.
-- AC: unit tests with mocked fetch (success, empty text, whitespace, non-JSON, 429, 5xx, timeout); route tests for 413/415/422. **A live Whisper call (EN/HI/Hinglish) can't run in the cloud session (api.groq.com blocked) and must be done locally with a real key.** Report it as untested until then.
+## Next task: T1.4 Debrief agent + speech out (the interview loop)
+- Domain: Zod schemas for session, turns and claims (`domain/session.ts`, `domain/visitCard.ts` per VISIT_CARD_SCHEMA), question budget (`domain/questionBudget.ts`), grounding (`domain/grounding.ts`).
+- Prompt v1: `src/prompts/interviewer.v1.md` per AGENT_PROMPTS.md (two-sentence read-back, weakest-claim selection, "I believe you. What were their exact words?", never "you're wrong").
+- `GroqChatLLM` (strict json_schema, `reasoning_effort: low`, Zod re-validation, 1 retry) behind `LanguageModelProvider`.
+- `DebriefService.nextTurn()`: re-derives the question count from turns, forces read-back at 5, drops redundant questions, downgrades ungrounded evidence, falls back to read-back on repeated malformed output; 409 after FINAL.
+- `/api/turn` route. Browser TTS (en-IN/hi-IN voice pick, "Vouch" pronunciation, iOS gesture unlock, text fallback).
+- UI: the real interview replaces the mic check: opening question → story → ≤ 5 questions → read-back → one correction turn. "Question n of 5" counter. Per-turn latency (record, STT, LLM, TTS start, total).
+- AC: unit tests for the 5-question cap (a model that always asks), no question after FINAL, "I don't know" → UNKNOWN with no re-ask, malformed output → retry → read-back; a full interview end to end against a local LLM stand-in. **The live LLM conversation needs the user's Mac (Groq blocked here).**

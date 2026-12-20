@@ -50,13 +50,13 @@ If code and docs disagree, stop and fix the docs or the code. Don't leave the di
 Report honestly. If a test wasn't run, say so. Never present a mock, stub or simulation as a working feature.
 
 ## 5. Multi-agent coordination (user's workflow, 2026-12-20)
-Claude Code works in a **cloud session** and delivers the whole `v0uch/` folder as a bundle after each feature. The user copies it into their local `v0uch/` folder, which Antigravity manages.
+Claude Code works in a **cloud session**. After each feature it sends a **change pack**: a list of files to add, replace or delete, plus a zip containing only those files, with their folder paths. The user applies it to their local `v0uch/` folder, which Antigravity manages.
 
 | Role | Agent | Does | Doesn't |
 |---|---|---|---|
 | Planner + coder | **Claude Code** (cloud session) | Writes tickets, scaffolds, writes code, runs checks, updates docs, marks a feature **READY TO COMMIT** in `HANDOFF.md`, sends the bundle | Doesn't touch git |
-| Folder manager | **User** | Applies each bundle with `node scripts/apply-bundle.mjs <bundle>` (see HANDOFF → "How to apply a bundle") | Doesn't copy individual files |
-| Reviewer + publisher | **Google Antigravity** | Watches the folder; when HANDOFF says READY TO COMMIT, reviews the diff, runs the checks, commits with the message given in HANDOFF, pushes to GitHub, then sets the feature to **COMMITTED (hash)** in HANDOFF | Doesn't edit source files while Claude owns the code; records problems in `HANDOFF.md` → "Review notes" or `FAILURE_LOG.md` instead |
+| Folder manager | **User** | Applies each change pack (unzip over the folder, then delete the files the change list says to delete) | Doesn't edit files between packs |
+| Reviewer + publisher | **Google Antigravity** | When HANDOFF says READY TO COMMIT: reviews the diff, runs the checks, commits with the message given in HANDOFF, pushes to GitHub, then records the hash in **`docs/COMMITS.md`** (its own file; it never edits HANDOFF.md) | Doesn't edit source files while Claude owns the code; records problems in `HANDOFF.md` → "Review notes" or `FAILURE_LOG.md` instead |
 
 - Only one agent modifies source files at a time. The owner is named in `docs/HANDOFF.md` under "Current owner" (default: Claude Code). Ownership changes only when the user says so.
 - Antigravity doesn't commit while a feature is IN PROGRESS. Half-written features never reach GitHub.

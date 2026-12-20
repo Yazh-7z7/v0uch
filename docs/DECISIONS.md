@@ -59,3 +59,9 @@ Format: context → decision → alternatives → trade-offs. Status: **Proposed
 
 ## ADR-017 End-of-speech detector design
 **Accepted (T1.2).** RMS loudness frames every 50 ms from a Web Audio `AnalyserNode`. An adaptive noise floor (EMA over quiet frames only) sets the speech threshold at max(0.015, floor × 2.5). Phase defaults: opening = 5 s of voiced time before any pause can end it, then 2.5 s silence; answer = 0.8 s voiced, then 1.5 s silence; 120 s cap. With no speech at all it never auto-stops (it waits rather than cutting off). The browser's own `noiseSuppression`/`echoCancellation`/`autoGainControl` are enabled. Alternatives: ML VAD (e.g. a WASM model): better in noise but a heavy dependency, deferred unless real-phone tests show false stops. Thresholds live in `END_OF_SPEECH_DEFAULTS`; recordings report `stoppedBy` (manual / silence / max-duration) for tuning.
+
+## ADR-018 Reject Whisper output that is probably silence
+**Accepted (T1.3).** Whisper can produce text from silence ("Thank you.", "Thanks for watching"). We request `verbose_json` and treat a turn as empty when even its most speech-like segment has `no_speech_prob > 0.8`, or the text is blank. The rep is asked to repeat (no question is used up). Alternative: a hallucination phrase blocklist (brittle, language-specific). Trade-off: a very quiet real answer might be rejected; the rep just repeats it.
+
+## ADR-019 Change packs instead of full-folder bundles
+**Accepted (user, 2026-12-20).** Unpacking the whole folder each time was confusing. From T1.3, each feature ships as `v0uch-<ticket>-changes.zip` (only new and changed files, with paths) plus an ADD / REPLACE / DELETE list. Antigravity records commit hashes in `docs/COMMITS.md`, which Claude never edits, so HANDOFF updates never overwrite them.

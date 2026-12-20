@@ -25,6 +25,8 @@ export const serverConfigSchema = z.object({
   STT_MODEL: z.string().trim().min(1).default("whisper-large-v3"),
   STT_LANGUAGE: optionalString,
   STT_MAX_BYTES: intFromEnv(4_000_000, 1_000, 25_000_000),
+  STT_TIMEOUT_MS: intFromEnv(20_000, 1_000, 120_000),
+  STT_MAX_RETRIES: intFromEnv(1, 0, 3),
 
   LLM_MODEL: z.string().trim().min(1).default("openai/gpt-oss-20b"),
   LLM_REASONING_EFFORT: z.enum(["low", "medium", "high"]).default("low"),

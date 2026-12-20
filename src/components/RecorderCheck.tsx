@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Recording } from "@/client/recorder";
+import { uploadForTranscription } from "@/client/transcribeClient";
 import { useRecorder, type StopMode } from "@/client/useRecorder";
 import { formatDuration, statusLabel } from "@/client/recorderState";
 import { ErrorPanel } from "./ErrorPanel";
 import { LevelMeter } from "./LevelMeter";
 import { StatusPill } from "./StatusPill";
+import { TranscriptPanel, type TranscriptionView } from "./TranscriptPanel";
 
 const STOP_REASON_TEXT = {
   manual: "you tapped Done",
@@ -14,11 +17,19 @@ const STOP_REASON_TEXT = {
 } as const;
 
 /**
- * T1.2 microphone check: the real recording flow (auto end-of-speech, Done, push-to-talk, errors).
- * The interview (questions, transcription) plugs into this in T1.3–T1.4.
+ * Microphone + transcription check (T1.2–T1.3): record with auto end-of-speech / Done / push-to-talk,
+ * then upload and show what Whisper heard. The interview loop (T1.4) builds on this.
  */
 export function RecorderCheck() {
-  const { state, level, lastRecording, start, stop, reset } = useRecorder();
+  const [transcription, setTranscription] = useState<TranscriptionView>({ status: "idle" });
+
+  const transcribe = useCallback(async (recording: Recording) => {
+    setTranscription({ status: "loading" });
+    const result = await uploadForTranscription(recording.blob, recording.extension);
+    setTranscription(result.ok ? { status: "done", result } : { status: "error", failure: result });
+  }, []);
+
+  const { state, level, lastRecording, start, stop, reset } = useRecorder({ onRecorded: (r) => void transcribe(r) });
   const [mode, setMode] = useState<StopMode>("auto");
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
@@ -37,14 +48,22 @@ export function RecorderCheck() {
     if (playbackUrl) URL.revokeObjectURL(playbackUrl);
   }, [playbackUrl]);
 
+  const transcribing = transcription.status === "loading";
   const tone =
-    state.status === "listening" ? "live" : state.status === "error" ? "attention" : state.status === "ready" || state.status === "recorded" ? "idle" : "busy";
-  const busy = state.status === "starting" || state.status === "stopping";
+    state.status === "listening"
+      ? "live"
+      : state.status === "error"
+        ? "attention"
+        : transcribing || state.status === "starting" || state.status === "stopping"
+          ? "busy"
+          : "idle";
+  const pillLabel = transcribing ? "Processing" : statusLabel(state);
+  const busy = state.status === "starting" || state.status === "stopping" || transcription.status === "loading";
 
   return (
     <section className="mt-8 flex flex-1 flex-col">
       <div className="flex items-center justify-between">
-        <StatusPill label={statusLabel(state)} tone={tone} />
+        <StatusPill label={pillLabel} tone={tone} />
         {listening && (
           <span className="font-mono text-sm tabular-nums text-muted">{formatDuration(now - state.startedAt)}</span>
         )}
@@ -82,8 +101,14 @@ export function RecorderCheck() {
             {Math.round(state.recording.sizeBytes / 1024)} KB
           </p>
           {playbackUrl && <audio className="mt-3 w-full" controls src={playbackUrl} />}
-          <p className="mt-2 text-xs text-muted">Kept on this phone only, and discarded when you record again or leave.</p>
+          <p className="mt-2 text-xs text-muted">
+            Kept on this phone only. Sent once for transcription, never stored, and discarded when you record again or leave.
+          </p>
         </div>
+      )}
+
+      {state.status === "recorded" && (
+        <TranscriptPanel view={transcription} onRetry={() => lastRecording && void transcribe(lastRecording)} />
       )}
 
       {typing && (
@@ -129,7 +154,10 @@ export function RecorderCheck() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => start("opening", mode)}
+            onClick={() => {
+              setTranscription({ status: "idle" });
+              start("opening", mode);
+            }}
             className="w-full rounded-2xl bg-brand py-5 text-lg font-semibold text-white disabled:opacity-60 active:scale-[0.99]"
           >
             {busy ? "One moment…" : state.status === "recorded" ? "Record again" : "Start"}
