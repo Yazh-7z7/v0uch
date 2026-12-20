@@ -4,3 +4,6 @@ Antigravity records every commit it makes here, after pushing. **Claude never ed
 
 | Date | Ticket | Commit hash | Message | Pushed to |
 |---|---|---|---|---|
+| 2026-12-20 | Step 0 + T1.1 | `1f52a82` | `chore(scaffold): establish planning docs, Next.js scaffold and bundle script` | `origin/main` |
+| 2026-12-20 | T1.2 | `71eb9c3` | `feat(voice): add mic recorder with end-of-speech detection, push-to-talk and recoverable errors` | `origin/main` |
+| 2026-12-20 | T1.3 | `bcae4a8` | `feat(stt): transcribe debrief audio with Groq Whisper via /api/transcribe` | `origin/main` |
