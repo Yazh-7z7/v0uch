@@ -10,6 +10,6 @@ export function Panel({ className = "", children, ...rest }: HTMLAttributes<HTML
 }
 
 /** Small monospaced uppercase label used above sections. */
-export function Eyebrow({ children, className = "", as: Tag = "p" }: { children: ReactNode; className?: string; as?: "p" | "span" | "h2" | "h3" }) {
-  return <Tag className={`font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted ${className}`}>{children}</Tag>;
+export function Eyebrow({ children, className = "", as: Tag = "p", id }: { children: ReactNode; className?: string; as?: "p" | "span" | "h2" | "h3"; id?: string }) {
+  return <Tag id={id} className={`font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted ${className}`}>{children}</Tag>;
 }

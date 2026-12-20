@@ -3,7 +3,7 @@
 _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share links and session log_
 
 ## Current owner
-**Claude Code (cloud)**.
+**Google Antigravity** (from 2026-12-20, after T2.6; user decision). The Claude Code cloud session finished T1.1–T2.6 and the README. Antigravity now edits source directly in the local folder; change packs are no longer used. Claude's cloud workspace is temporary, so **everything needed is in this repository**: these docs, the prompts, the tests, and the browser/live test tools in `scripts/e2e/`.
 
 ## Working mode
 - **Claude Code (cloud session)** plans and writes code, marks features READY TO COMMIT here, and sends the full folder bundle (`v0uch.tar.gz`, without `node_modules` and `.next`).
@@ -35,7 +35,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | T2.4 Exports, share links, session log | Committed and deployed | (done) |
 | T2.5 Live-test fixes | **READY TO COMMIT** (if not yet committed) | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` |
 | T2.6 Web-first dark redesign | **READY TO COMMIT** | `feat(ui): web-first dark redesign with design tokens, voice visual and new visit card layout` |
-| README + screenshots (deliverables) | **READY TO COMMIT** | `docs(readme): deliverables checklist, screenshots, architecture and status` |
+| README, screenshots, e2e tools, handover to Antigravity | **READY TO COMMIT** | `docs: README deliverables and screenshots, e2e test tools, hand over to Antigravity` |
+| T2.7 End-to-end navigation + on-device visit history | **READY TO COMMIT** | `feat(ui): end-to-end navigation, journey bar, done screen and on-device visit history` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -50,12 +51,20 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | `v0uch-T2.4-changes.zip` (change pack) | T2.4 exports + share links (no deletions) |
 | `v0uch-T2.5-changes.zip` (change pack) | Live-test fixes; **deletes** `src/prompts/interviewer.v1.ts` and `src/prompts/cardBuilder.v1.ts` (replaced by v2) |
 | `v0uch-T2.6-changes.zip` (change pack) | Web-first dark redesign; **deletes** `src/components/LevelMeter.tsx` (replaced by `VoiceOrb.tsx`). Apply after T2.5. |
+| `v0uch-README-changes.zip` (change pack, final) | README + screenshots, `scripts/e2e/` test tools, ownership handover to Antigravity (no deletions) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T2.4 are committed. **T2.6 (web-first dark redesign) is READY TO COMMIT** after T2.5. **Deployed at https://v0uch.vercel.app** (health OK, real models). The first live run (typed answers, real gpt-oss-20b) found three problems, now fixed in code and **READY TO COMMIT**: enthusiasm labelled Evidence (F-005), interview ending after 2 questions (F-006), free-tier rate limit failing the final card (F-007). Still untested: the fixes against the live model (after redeploy), real voice/Whisper, phones. User decision: **stay on the Groq free tier** for live use (ADR-024). Operating rules: one debrief at a time, ~1 minute between debriefs, no harness runs on a real-user test day.
+Step 0 and T1.1–T2.4 are committed. **T2.6 (web-first dark redesign) and T2.7 (end-to-end navigation + on-device visit history) are READY TO COMMIT** after T2.5 and the README pack. **Deployed at https://v0uch.vercel.app** (health OK, real models). The first live run (typed answers, real gpt-oss-20b) found three problems, now fixed in code and **READY TO COMMIT**: enthusiasm labelled Evidence (F-005), interview ending after 2 questions (F-006), free-tier rate limit failing the final card (F-007). Still untested: the fixes against the live model (after redeploy), real voice/Whisper, phones. User decision: **stay on the Groq free tier** for live use (ADR-024). Operating rules: one debrief at a time, ~1 minute between debriefs, no harness runs on a real-user test day.
+
+## T2.7 End-to-end navigation + visit history (READY TO COMMIT)
+Done by Claude at the user's request after the handover (ADR-026). No API, domain-rule or prompt changes; score and next action still computed by domain code.
+ADD: `src/client/{visitStore,useVisits,appRoute,journey,cardExport}.ts`, `src/components/{AppShell,JourneyBar,ConfirmDialog,DoneScreen,VisitsPage,VisitDetail,HowItWorks,CardFieldList}.tsx`, `tests/client/visitStore.test.ts`, `docs/screenshots/{d,m}-{7-done,8-visits,9-how}.png`.
+REPLACE: `src/app/page.tsx`, `src/components/{DebriefScreen,CardPreview,Landing,ExportPanel,ScorePanel}.tsx`, `src/components/ui/{Button,Panel}.tsx`, `scripts/e2e/{browser.cjs,README.md}`, `docs/screenshots/{d,m}-{1..6}*.png` (new header), README and docs.
+Flow for the demo: Home → Start debrief → Story → Questions → Review → Card (edit, share, save) → **Finish visit** → Done → Visits → reopen.
+Tests: `npm run check` **248/248**, lint/typecheck clean, build OK; browser E2E flows A–D pass on phone and desktop sizes (TEST_PLAN).
 
 ## T2.6 Web-first dark redesign (READY TO COMMIT)
 Design canvas (Claude artifact, owner-only): https://claude.ai/artifact/47gRFFN68rN9QRJTNkgi7a. Tokens in `src/app/globals.css` (ADR-025). No API, domain or prompt changes.
@@ -195,8 +204,42 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.5 (continued) Redeploy + phone runs
-1. Apply `v0uch-T2.5-changes.zip`, delete the two v1 prompt files, `npm run check`, commit, push (Vercel redeploys).
-2. Claude re-runs the typed live debrief against https://v0uch.vercel.app (English, then Hinglish).
-3. The user runs one spoken debrief on Android Chrome (and iPhone Safari if available) with a made-up customer: mic, auto-stop, spoken questions, Hinglish answer, card, edit, WhatsApp link, downloads, Start→card time.
-- AC: both live re-runs show interest-without-customer-words as Impression and up to 5 questions while gaps remain; phone runs logged in TEST_PLAN §4 / FAILURE_LOG.
+## Before anything else: make sure the local folder is complete
+Apply the change packs in order if not done yet, committing each one (messages in the Commit queue above):
+1. `v0uch-T2.5-changes.zip`, then delete `src/prompts/interviewer.v1.ts` and `src/prompts/cardBuilder.v1.ts`.
+2. `v0uch-T2.6-changes.zip`, then delete `src/components/LevelMeter.tsx`.
+3. `v0uch-README-changes.zip` (README, 12 screenshots, `scripts/e2e/` test tools, eslint ignore, .gitignore, handover docs).
+4. `v0uch-T2.7-changes.zip` (navigation, journey bar, Done screen, visit history). Nothing to delete.
+Check: `npm run check` → lint clean, typecheck clean, **248/248 tests**, build OK. `src/prompts/` must contain only the **v2** files. Push → Vercel redeploys https://v0uch.vercel.app.
+
+## Remaining work, in priority order
+Product rules in AGENTS.md §1–3 still apply (code-enforced 5-question cap, score by code only, no fabrication, nothing auto-sent, no raw audio kept).
+
+### 1. T2.5 finish: verify the live app (≈30 min)
+- `curl https://v0uch.vercel.app/api/health` → `ok:true`, `whisper-large-v3`, `openai/gpt-oss-20b`.
+- Typed live run: `node scripts/e2e/live.mjs '[…answers…]'` (see `scripts/e2e/README.md`), once in English and once in Hinglish. **AC:** "she loved the plan" ends as Impression (flag `notCustomerWords`); up to 5 questions while fields are open; the final card builds (no 503).
+- One **spoken** debrief on Android Chrome (and iPhone Safari if possible), made-up customer: mic prompt, auto-stop on a real voice, spoken questions, Hinglish answer, card, edit, WhatsApp link opens, both downloads, Start→card time. Log results in `docs/TEST_PLAN.md` §4/§5 and any failure in `docs/FAILURE_LOG.md`.
+- Still open: F-004 root cause (local "No connection"); confirm the real Whisper on Hindi/Hinglish.
+- Free tier (ADR-024): one debrief at a time, ~1 min apart, ≤ 6–8 a day.
+
+### 2. T3 Crash-test harness (≈1.5–2 h). Design: `docs/TEST_PLAN.md` §3, `docs/AGENT_PROMPTS.md` §3, ADR-007/015
+- **T3.1 Truth generator** (`harness/truth.ts`, seeded PRNG): product, actual customer statement (with interest signal), who proposed the date, decision makers, main objection, rep promise, customer actions.
+- **T3.2 Rep simulator**: an LLM (`SIM_LLM_MODEL`, a different Groq model than the interviewer so free-tier limits are separate) playing 5 personas: honest, inflating, vague, rambling (Hinglish), forgetful. It knows the truth; the interviewer never sees it. Prompt goes in `harness/prompts/rep-simulator.v1.md`.
+- **T3.3 Runner** (`npm run harness -- --runs N --seed S --resume`): uses the **same `DebriefService` and prompts as the live app**, then `CardBuilder`. Throttle to RPM/TPM; stop at `HARNESS_DAILY_TOKEN_BUDGET`; append to `harness/out/runs.jsonl`; resume across days without repeating seeds; `--replay <seed>` re-scores a saved transcript.
+- **T3.4 Deterministic scorer + report** (plain code, no LLM grading): field accuracy, inflation catch rate (inflating persona), false-accusation rate (honest persona), max questions per run, fabricated facts (Evidence not grounded in truth). Report by persona, field and failure pattern with seeds; rule of three when there are zero failures. Pass criteria: field accuracy ≥ 85%, inflation caught ≥ 70%, false accusations ≤ 5%, ≤ 5 questions in every run, 0 fabricated facts. **Report the real N** (far below ~200 on the free tier); don't tune metrics to pass; log every miss in FAILURE_LOG with its seed. State that a text harness doesn't measure speech recognition.
+- Add `"harness"` to package.json scripts; unit-test the scorer.
+
+### 3. T4 Real-user test (spec requirement, ≈1 h). Protocol: `docs/REAL_USER_TEST.md`
+- At least 1 (target 2) **real field reps other than the developer**, made-up or first-name-only customers.
+- Measure: their own field check ≥ 80% correct, Start→card ≤ 3 min, their answers to the spec's three questions (verbatim), problems the same day.
+- **Video under 5 minutes** of a real rep using it, with their reaction to the card. Don't run the harness that day (shared daily tokens).
+
+### 4. T5 Final note and release (≈30 min)
+- Finish `docs/NOTE.md`: "what broke" (harness failure table + live-test log), "what the tester experienced" (field check + three answers).
+- README: GitHub repo URL, video link, and flip the ⏳ rows (harness, real-user test, video, tester notes) to ✅ **only once true**, with results.
+- Walk through `docs/RELEASE_CHECKLIST.md`; rotate the Groq key after public testing; set "Current owner" to `none`.
+
+### Useful facts
+- Browser test against a Groq stand-in (no tokens): `scripts/e2e/README.md` §1. Run it after any UI change.
+- Design tokens (colours, fonts, motion) are in `src/app/globals.css` (ADR-025). The design canvas link is in the T2.6 section above (Claude artifact, owner's account).
+- Groq can't be reached from Claude's cloud sessions; real-model checks run locally or against Vercel.

@@ -30,7 +30,7 @@ src/
     api/transcribe/route.ts  # multipart audio → transcript
     api/turn/route.ts        # one interview turn
     api/card/route.ts        # final card build
-  components/                # UI only: DebriefScreen, Landing, VoiceOrb, CardPreview, ScorePanel, editors; ui/ = Button, Panel, Notice, icons (tokens in app/globals.css)
+  components/                # UI only: AppShell (hash routes, nav, leave guard, saving to visit history), JourneyBar, DoneScreen, VisitsPage, VisitDetail, HowItWorks, ConfirmDialog, DebriefScreen, Landing, VoiceOrb, CardPreview, ScorePanel, editors; ui/ = Button, Panel, Notice, icons (tokens in app/globals.css)
   client/                    # browser-only adapters + UI state
     useDebriefSession.ts     # UI state machine (reducer), no business rules
     recorder.ts              # MediaRecorder wrapper (mime negotiation, duration)

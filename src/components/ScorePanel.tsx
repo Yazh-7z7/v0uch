@@ -1,12 +1,12 @@
-import type { NextBestAction } from "@/domain/nextBestAction";
-import type { RealityScore } from "@/domain/scoring";
 import { Eyebrow, Panel } from "./ui/Panel";
 
 const R = 42;
 const CIRC = 2 * Math.PI * R;
 
 /** Reality score (computed by code) as a ring, with a reason per criterion. */
-export function ScorePanel({ score }: { score: RealityScore }) {
+type ScoreView = { total: number; criteria: { id: number; label: string; met: boolean; reason: string; supportingQuote: string | null }[] };
+
+export function ScorePanel({ score }: { score: ScoreView }) {
   const max = score.criteria.length;
   return (
     <Panel className="animate-rise p-5">
@@ -57,7 +57,7 @@ export function ScorePanel({ score }: { score: RealityScore }) {
   );
 }
 
-export function NextBestActionPanel({ action }: { action: NextBestAction }) {
+export function NextBestActionPanel({ action }: { action: { text: string } }) {
   return (
     <div className="animate-rise rounded-2xl border border-cream/30 bg-gradient-to-b from-cream/[0.07] to-cream/[0.02] p-5">
       <Eyebrow className="text-cream">Next best action</Eyebrow>

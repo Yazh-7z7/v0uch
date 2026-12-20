@@ -29,9 +29,11 @@ AC: unit tests for the 5-cap, post-final 409, "I don't know", malformed output; 
 **T2.2 CardBuilder + `/api/card`** (extraction, grounding, follow-up draft). AC: E/I/U badges with quotes; ungrounded → Unknown. — **DONE (committed)**; real-model quality untested (needs the user's Mac).
 **T2.3 Card UI + corrections.** Inline edits, score recompute, editable follow-up. AC: on a 360 px screen the score explanation and labels are readable. — **DONE (committed)** (360 px checked in emulation, not on a phone).
 **T2.4 Exports.** JSON card, session log, WhatsApp/SMS/email links, copy. AC: round-trip and encoding tests; nothing is auto-opened or auto-sent. — **DONE (committed, deployed)**; real WhatsApp/SMS apps on phones untested (T2.5).
-**T2.5 Deploy to Vercel.** AC: HTTPS URL; full debrief on Android Chrome and iOS Safari; Start→card time logged. — **IN PROGRESS**: deployed at https://v0uch.vercel.app; first live run found F-005/F-006/F-007, fixes READY TO COMMIT; phone runs pending (user)
+**T2.5 Deploy to Vercel.** AC: HTTPS URL; full debrief on Android Chrome and iOS Safari; Start→card time logged. — **IN PROGRESS (Antigravity)**: deployed at https://v0uch.vercel.app; F-005/F-006/F-007 fixed in T2.5; live re-run and phone runs pending (HANDOFF → Remaining work §1)
 
 **T2.6 Web-first dark redesign** (user request). Token-based theme (black/dark brown/brown/cream), Geist fonts, landing with start panel, live interview with mic-driven voice visual + conversation log on wide screens, visit card with score ring, sticky score on desktop, restyled editors/exports/errors. AC: all existing flows and wording-based tests pass on phone and desktop; no overflow at 360 px; reduced motion respected. — **DONE (READY TO COMMIT)**
+
+**T2.7 End-to-end navigation** (user request). Top nav (Debrief · Visits · How it works), journey bar Story → Questions → Review → Card → Send, confirm before leaving an unfinished debrief (links, Back, Start over, tab close), Finish visit → Done screen, on-device visit history (list with score/next action/date, read-only detail, share and download again, delete one, clear all), How it works page. AC: full cycle works on phone and desktop; nothing stored server-side; no audio or transcript turns in storage; corrupt storage never breaks the app; existing flows and tests still pass. — **DONE (READY TO COMMIT)**
 
 ## Step 3: Harness (~1.5 h)
 **T3.1 Truth generator** (seeded). **T3.2 LLM rep simulator** with 5 personas and hidden disclosures. **T3.3 Runner** (same DebriefService/prompt; TPM/TPD-aware throttle; **resumable across days** by seed; daily token budget stop; `runs.jsonl`; `--seed`, `--replay`, `--resume`). **T3.4 Code scorer + report** (by persona, field, failure pattern with seeds; rule of three).
@@ -39,7 +41,7 @@ AC: `npm run harness -- --runs 200 --seed N --resume` stops cleanly at the daily
 Optional **T3.5** audio subset (synthetic speech + noise). — TODO (only if time allows)
 
 ## Step 4: Real-user test (~1 h)
-**T4.1** Per REAL_USER_TEST.md: ≥ 1 (target 2) real reps, field check ≥ 80%, ≤ 3 min, video < 5 min, three questions. — BLOCKED (needs deployment + tester)
+**T4.1** Per REAL_USER_TEST.md: ≥ 1 (target 2) real reps, field check ≥ 80%, ≤ 3 min, video < 5 min, three questions. — TODO (needs a real field rep; deployment done)
 
 ## Step 5: Note (~0.5 h)
 **T5.1** Complete `docs/NOTE.md`; final HANDOFF; RELEASE_CHECKLIST. — TODO

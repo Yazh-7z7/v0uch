@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { lastAgentTurn, lastRepText } from "@/client/debriefSession";
 import { formatDuration } from "@/client/recorderState";
-import { useDebrief } from "@/client/useDebrief";
+import type { useDebrief } from "@/client/useDebrief";
+import type { ShareChannel, StoredVisit } from "@/client/visitStore";
 import { MAX_QUESTIONS } from "@/domain/questionBudget";
 import type { Session } from "@/domain/session";
 import { CardPreview } from "./CardPreview";
 import { ConversationLog } from "./ConversationLog";
 import { ErrorPanel } from "./ErrorPanel";
+import { DoneScreen } from "./DoneScreen";
 import { Landing } from "./Landing";
 import { QuestionProgress } from "./QuestionProgress";
 import { StatusPill } from "./StatusPill";
@@ -18,13 +20,27 @@ import { Eyebrow, Panel } from "./ui/Panel";
 import { KeyboardIcon, MicIcon } from "./ui/icons";
 import { VoiceOrb, type OrbMode } from "./VoiceOrb";
 
-type Debrief = ReturnType<typeof useDebrief>;
+export type Debrief = ReturnType<typeof useDebrief>;
+
+interface DebriefScreenProps {
+  d: Debrief;
+  /** Start a new debrief (from the landing panel). */
+  onStart: () => void;
+  /** "Start over" mid-interview: the shell asks before discarding. */
+  onRequestRestart: () => void;
+  /** Card screen "New debrief": the card is already saved, so no confirmation. */
+  onNewDebrief: () => void;
+  onUse: (channel: ShareChannel) => void;
+  onFinish: () => void;
+  /** Set once the rep taps Finish visit. */
+  finishedVisit: StoredVisit | null;
+  recent: StoredVisit[];
+}
 
 const questionsAsked = (s: Session) => s.turns.filter((t) => t.role === "agent" && t.kind === "question").length;
 
 /** The debrief: v0uch asks, the rep answers by voice (or typing), up to 5 questions, read-back, correction, done. */
-export function DebriefScreen() {
-  const d = useDebrief();
+export function DebriefScreen({ d, onStart, onRequestRestart, onNewDebrief, onUse, onFinish, finishedVisit, recent }: DebriefScreenProps) {
   const { session, stage, recorder } = d;
   const rec = recorder.state;
   const [typing, setTyping] = useState(false);
@@ -38,7 +54,9 @@ export function DebriefScreen() {
     return () => clearInterval(id);
   }, [listening]);
 
-  if (!session) return <Landing onStart={d.begin} controls={<Controls d={d} />} />;
+  if (!session) return <Landing onStart={onStart} controls={<Controls d={d} />} recent={recent} />;
+
+  if (stage.name === "done" && finishedVisit) return <DoneScreen visit={finishedVisit} onNewDebrief={onNewDebrief} />;
 
   if (stage.name === "done") {
     return (
@@ -47,10 +65,12 @@ export function DebriefScreen() {
         finalCard={d.finalCard}
         editable={d.editable}
         onRetry={d.retryCard}
-        onRestart={d.restart}
+        onRestart={onNewDebrief}
         onEditField={d.editField}
         onEditContext={d.editContext}
         onEditFollowUp={d.editFollowUp}
+        onUse={onUse}
+        onFinish={onFinish}
       />
     );
   }
@@ -178,7 +198,7 @@ export function DebriefScreen() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Controls d={d} />
-            <Button variant="ghost" onClick={d.restart} className="underline underline-offset-4">
+            <Button variant="ghost" onClick={onRequestRestart} className="underline underline-offset-4">
               Start over
             </Button>
           </div>

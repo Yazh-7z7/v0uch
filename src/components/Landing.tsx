@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { StoredVisit } from "@/client/visitStore";
+import { ScoreChip, visitDate, visitTitle } from "./VisitsPage";
 import { MicIcon } from "./ui/icons";
 import { Eyebrow } from "./ui/Panel";
 
@@ -9,9 +11,9 @@ const STEPS = [
 ];
 
 /** First screen: what v0uch does, and one obvious way to start. */
-export function Landing({ onStart, controls }: { onStart: () => void; controls: ReactNode }) {
+export function Landing({ onStart, controls, recent = [] }: { onStart: () => void; controls: ReactNode; recent?: StoredVisit[] }) {
   return (
-    <div className="grid flex-1 content-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto] lg:gap-x-16 lg:gap-y-8">
+    <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto] lg:gap-x-16 lg:gap-y-8">
       <section className="flex animate-rise flex-col gap-5 lg:self-end">
         <Eyebrow className="text-cream">Evidence over optimism</Eyebrow>
         <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight text-cream sm:text-5xl lg:text-6xl">
@@ -40,7 +42,7 @@ export function Landing({ onStart, controls }: { onStart: () => void; controls: 
         {controls}
       </section>
 
-      <section className="flex flex-col gap-5 lg:self-start">
+      <section className="flex min-w-0 flex-col gap-5 lg:self-start">
         <ol className="mt-2 grid overflow-hidden rounded-2xl border border-line bg-surface sm:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.n} className={`flex flex-col gap-1.5 p-4 ${i > 0 ? "border-t border-line sm:border-l sm:border-t-0" : ""}`}>
@@ -56,6 +58,30 @@ export function Landing({ onStart, controls }: { onStart: () => void; controls: 
           </svg>
           Only your debrief is recorded, never the customer meeting. Audio is sent once for transcription and not stored. Nothing reaches the customer unless you send it.
         </p>
+        {recent.length > 0 && (
+          <div className="mt-2">
+            <div className="flex items-baseline justify-between">
+              <Eyebrow as="h2">Recent visits</Eyebrow>
+              <a href="#/visits" className="text-xs text-muted underline underline-offset-4 hover:text-cream">
+                See all
+              </a>
+            </div>
+            <ul className="mt-3 flex flex-col gap-2">
+              {recent.slice(0, 3).map((v) => (
+                <li key={v.id}>
+                  <a href={`#/visits/${v.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 transition-colors hover:border-line-strong">
+                    <ScoreChip total={v.card.realityScore.total} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-cream">{visitTitle(v)}</span>
+                      <span className="block truncate text-xs text-muted">{v.card.nextBestAction.text}</span>
+                    </span>
+                    <span className="hidden flex-none font-mono text-[10px] text-muted sm:inline">{visitDate(v)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
     </div>
   );

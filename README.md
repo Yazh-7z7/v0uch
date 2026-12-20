@@ -70,6 +70,8 @@ The spec's deliverables table, with the honest status of each.
 | Spoken questions (browser speech) with a text fallback | ✅ |
 | Recoverable errors: mic blocked, no mic, network, rate limit, silence | ✅ |
 | Web-first dark UI that also works on phones | ✅ (T2.6) |
+| End-to-end navigation: top nav, journey bar (Story → Questions → Review → Card → Send), leave-without-losing-work guard, Done screen | ✅ (T2.7) |
+| Visit history on the device: list with score and next action, reopen, share or download again, delete | ✅ (T2.7) Stored in this browser only, never on a server |
 
 ---
 
@@ -86,6 +88,10 @@ The spec's deliverables table, with the honest status of each.
 | ![Question](docs/screenshots/d-3-question.png) | ![Visit card](docs/screenshots/d-4-card.png) |
 | **Correcting a field (the score updates)** | **Follow-up draft and sharing** |
 | ![Edit field](docs/screenshots/d-5-edit-field.png) | ![Follow-up](docs/screenshots/d-6-follow-up.png) |
+| **Finish visit: done screen** | **Visits saved on this device** |
+| ![Done](docs/screenshots/d-7-done.png) | ![Visits](docs/screenshots/d-8-visits.png) |
+| **How it works** | |
+| ![How it works](docs/screenshots/d-9-how.png) | |
 
 ### Phone (Pixel 7 emulation)
 
@@ -94,6 +100,8 @@ The spec's deliverables table, with the honest status of each.
 | ![Home](docs/screenshots/m-1-home.png) | ![Listening](docs/screenshots/m-2-listening.png) | ![Question](docs/screenshots/m-3-question.png) |
 | **Visit card** | **Editing a field** | **Follow-up and save** |
 | ![Card](docs/screenshots/m-4-card.png) | ![Edit](docs/screenshots/m-5-edit-field.png) | ![Follow-up](docs/screenshots/m-6-follow-up.png) |
+| **Done** | **Visits** | **How it works** |
+| ![Done](docs/screenshots/m-7-done.png) | ![Visits](docs/screenshots/m-8-visits.png) | ![How it works](docs/screenshots/m-9-how.png) |
 
 A design canvas with all four screens and their states (home, live interview, visit card, loading and errors) was made alongside the build. The palette is black `#000000`, dark brown `#1D150F`, brown `#392815` and cream `#DDD7C2` (ADR-025).
 
@@ -118,6 +126,9 @@ Rep speaks 30–60 s ─► MediaRecorder ─► /api/transcribe (Whisper) ─�
       │
       ▼
 Score and next best action computed in the browser by domain code ─► rep edits ─► share / export
+      │
+      ▼
+Card saved to this browser (Visits) ─► Finish visit ─► Done screen ─► next debrief
 ```
 
 Each label on the card means one thing:
@@ -252,7 +263,7 @@ All settings are environment variables; `.env.example` lists each one with its d
 
 | Layer | What | Result |
 |---|---|---|
-| Unit and route tests | 229 tests: score (all 32 combinations plus the spec example), labels, grounding, customer-words check, question cap, no question after the debrief ends, "I don't know", empty or malformed speech-to-text, malformed model output, 429 handling, JSON export round trip, WhatsApp/SMS/email encoding, session log | ✅ 229/229 passing |
+| Unit and route tests | 248 tests: score (all 32 combinations plus the spec example), labels, grounding, customer-words check, question cap, no question after the debrief ends, "I don't know", empty or malformed speech-to-text, malformed model output, 429 handling, JSON export round trip, WhatsApp/SMS/email encoding, session log, on-device visit history (corrupt or tampered storage skipped), routes, journey steps | ✅ 248/248 passing |
 | Browser end-to-end | Headless Chromium with a simulated microphone and a Groq stand-in, at phone **and** desktop size: full voice interview, edit → score change, share links, both downloads, malformed model output, rate-limit retry, server unreachable, no overflow at 360 px | ✅ Passing |
 | Live check | Typed debrief against the deployed app with the **real** gpt-oss-20b | ✅ Ran; found 3 problems, all fixed (F-005 to F-007) |
 | Real phones | Android Chrome, iPhone Safari, real voices | ⏳ Pending |
@@ -261,7 +272,7 @@ All settings are environment variables; `.env.example` lists each one with its d
 
 > A text-only harness can't measure speech-recognition quality. That needs real voices, which the real-user test provides.
 
-Full plan and results: `docs/TEST_PLAN.md`.
+Full plan and results: `docs/TEST_PLAN.md`. How to rerun the browser and live checks: `scripts/e2e/README.md`.
 
 ---
 
@@ -315,6 +326,7 @@ These are the main ones; the full list is in `docs/KNOWN_LIMITATIONS.md`.
 | `docs/RELEASE_CHECKLIST.md` | Ship gate |
 | `docs/NOTE.md` | The spec's written note |
 | `docs/screenshots/` | The screenshots above |
+| `scripts/e2e/` | Browser test (Groq stand-in, simulated mic) and live typed-debrief script; how to run them is in its README |
 | `docs/spec/` | The spec PDF |
 
 ---

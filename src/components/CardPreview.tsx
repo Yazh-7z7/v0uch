@@ -1,30 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { summaryRows } from "@/client/cardSummary";
 import { latencyRows } from "@/client/debriefSession";
 import type { EditableCard, FinalCardState } from "@/client/useDebrief";
-import { draftFromCard, type ContextDraft, type FieldDraft } from "@/domain/cardEdits";
+import type { ShareChannel } from "@/client/visitStore";
+import type { ContextDraft, FieldDraft } from "@/domain/cardEdits";
 import { nextBestAction } from "@/domain/nextBestAction";
 import { scoreCard } from "@/domain/scoring";
 import type { Session } from "@/domain/session";
-import type { CardField, Label } from "@/domain/visitCard";
-import { ContextRow } from "./ContextRow";
+import { CardFieldList, LabelLegend } from "./CardFieldList";
 import { ExportPanel, ShareActions } from "./ExportPanel";
-import { FieldEditor } from "./FieldEditor";
 import { FollowUpDraft } from "./FollowUpDraft";
-import { LabelBadge } from "./LabelBadge";
 import { NextBestActionPanel, ScorePanel } from "./ScorePanel";
 import { Button } from "./ui/Button";
-import { PencilIcon } from "./ui/icons";
 import { Notice } from "./ui/Notice";
 import { Eyebrow, Panel } from "./ui/Panel";
-
-const LEGEND: [Label, string][] = [
-  ["EVIDENCE", "the customer said or did it"],
-  ["IMPRESSION", "your read"],
-  ["UNKNOWN", "not established"],
-];
 
 interface CardPreviewProps {
   session: Session;
@@ -36,18 +25,20 @@ interface CardPreviewProps {
   onEditField: (d: FieldDraft) => void;
   onEditContext: (d: ContextDraft) => void;
   onEditFollowUp: (text: string) => void;
+  /** The rep opened a share app, copied, or downloaded (recorded in the on-device history). */
+  onUse: (channel: ShareChannel) => void;
+  /** Close the visit: show the Done screen. */
+  onFinish: () => void;
 }
 
 /**
  * Visit card after the debrief. Wide screens: score and next step on the left (sticky), the card on the right.
  * Score and NBA are recomputed by domain code on every edit; exports use the edited card.
  */
-export function CardPreview({ session, finalCard, editable, onRetry, onRestart, onEditField, onEditContext, onEditFollowUp }: CardPreviewProps) {
-  const [editing, setEditing] = useState<CardField | null>(null);
+export function CardPreview({ session, finalCard, editable, onRetry, onRestart, onEditField, onEditContext, onEditFollowUp, onUse, onFinish }: CardPreviewProps) {
   const built = finalCard.status === "ready" ? finalCard.result : null;
   const card = editable?.card ?? session.card;
   const flags = editable?.flags ?? session.flags;
-  const rows = summaryRows(card);
   const score = scoreCard(card, flags);
   const action = nextBestAction(card, score);
   const followUpText = editable?.followUp?.text.trim() ?? "";
@@ -97,78 +88,37 @@ export function CardPreview({ session, finalCard, editable, onRetry, onRestart, 
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="What the labels mean">
-            {LEGEND.map(([label, text]) => (
-              <li key={label} className="inline-flex items-center gap-2 text-xs text-muted">
-                <LabelBadge label={label} />
-                {text}
-              </li>
-            ))}
-          </ul>
-
-          <Panel className="overflow-hidden">
-            {editable && <p className="border-b border-line px-5 py-3 text-xs text-muted">Something wrong? Edit any line. The score updates as you correct it.</p>}
-            <ContextRow context={card.context} onSave={editable ? onEditContext : undefined} />
-            <ul className="border-t border-line">
-              {rows.map((row) => (
-                <li key={row.field} className="border-b border-line/60 bg-surface-2/40 px-5 py-4 last:border-b-0">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{row.title}</span>
-                    <span className="flex items-center gap-2">
-                      <LabelBadge label={row.label} />
-                      {editable && editing !== row.field && (
-                        <button
-                          type="button"
-                          onClick={() => setEditing(row.field)}
-                          aria-label={`Edit ${row.title}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:border-line-strong hover:text-cream"
-                        >
-                          <PencilIcon />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                  {editing === row.field ? (
-                    <FieldEditor
-                      initial={draftFromCard(card, row.field)}
-                      onCancel={() => setEditing(null)}
-                      onSave={(d) => {
-                        onEditField(d);
-                        setEditing(null);
-                      }}
-                    />
-                  ) : (
-                    <>
-                      <p className={`mt-2 text-[15px] leading-relaxed ${row.value ? "text-cream" : "text-muted"}`}>{row.value ?? "Not established"}</p>
-                      {row.sourceQuote && <p className="mt-2 border-l-2 border-line-strong pl-3 text-[13px] leading-relaxed text-muted">You said: “{row.sourceQuote}”</p>}
-                      {flags[row.field]?.includes("editedByRep") && <p className="mt-2 text-xs text-tan">Edited by you after the debrief.</p>}
-                      {flags[row.field]?.includes("notCustomerWords") && (
-                        <p className="mt-2 text-xs text-impression">Marked as your read: no words or action of the customer were reported.</p>
-                      )}
-                      {flags[row.field]?.includes("ungrounded") && (
-                        <p className="mt-2 text-xs text-impression">Marked unknown: the quote wasn&apos;t found in what you said.</p>
-                      )}
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <LabelLegend />
+          <CardFieldList
+            card={card}
+            flags={flags}
+            onEditField={editable ? onEditField : undefined}
+            onEditContext={editable ? onEditContext : undefined}
+          />
 
           {editable?.followUp && (
             <Panel className="flex flex-col gap-5 p-5">
               <FollowUpDraft followUp={editable.followUp} onChange={onEditFollowUp} />
-              <ShareActions text={followUpText} />
+              <ShareActions text={followUpText} onUse={onUse} />
             </Panel>
           )}
 
           {editable && (
             <Panel className="p-5">
-              <ExportPanel session={session} editable={editable} finalCard={finalCard} />
+              <ExportPanel session={session} editable={editable} finalCard={finalCard} onUse={onUse} />
             </Panel>
           )}
 
           <Timings session={session} />
+
+          {editable && (
+            <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-line bg-surface/60 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted">Saved on this device under Visits. Finish when you&apos;ve sent the follow-up.</p>
+              <Button variant="primary" size="lg" onClick={onFinish}>
+                Finish visit
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -30,6 +30,8 @@
 
 20. **Dark theme only** (ADR-025). There is no light mode; bright sunlight on a phone may make dim text harder to read. Body text contrast is ≥ 6:1 on the brown panels.
 21. **The card screen no longer shows v0uch's closing line** ("Your card is ready"); it is still spoken and kept in the conversation and session log.
+22. **Visit history lives in this browser only** (ADR-026). Finished cards (customer first name, the rep's quoted words, score, follow-up) are kept in `localStorage`. Anyone with access to the same browser profile can open them; clearing site data deletes them; they don't sync between devices. Use made-up or first-name-only customer references.
+23. **Saved visits are read-only.** Corrections are made on the card right after the debrief; reopening a saved visit lets you share or download it, not edit it.
 
 ## Questions at 1,000 users (spec, not addressed in this build)
 Calibration (does 4/5 close more than 2/5?), gaming (reps rehearse answers; rotate questions, track drift), playbooks per industry, cost and latency at evening peaks, privacy of customer names and data storage, more regional languages.
