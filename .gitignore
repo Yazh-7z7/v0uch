@@ -1,0 +1,29 @@
+# deps / build
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# env & secrets — never commit
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# harness outputs containing raw runs (summaries in docs are committed)
+harness/out/
+
+# audio — v0uch never retains raw debrief audio
+*.webm
+*.m4a
+*.mp4
+*.wav
+*.ogg
+
+# misc
+.DS_Store
+.vercel
+npm-debug.log*

@@ -1,0 +1,52 @@
+# Test plan: v0uch
+
+## 1. Checks (every feature)
+`npm run lint` · `npm run typecheck` · `npm test` (Vitest) · `npm run build`
+
+## 2. Unit tests (minimum)
+| Area | Cases |
+|---|---|
+| Scoring | all 32 combinations; **golden spec example = 2/5** (or 3/5 per Q1); impressions and ungrounded never score; `agreed` counts, `rep` doesn't; `othersUnknown` blocks criterion 3; scoring module imports no LLM code |
+| Labels and grounding | EVIDENCE without a quote → UNKNOWN; quote not in transcript → UNKNOWN + `ungrounded`; Devanagari and romanised Hindi; UNKNOWN with a value is rejected |
+| Question budget | a model that always asks → exactly 5 questions then read-back; the budget is derived from turns, not a client counter |
+| Finalised session | a turn after FINAL → 409, no LLM call |
+| "I don't know" | EN / "pata nahi" / "yaad nahi" → UNKNOWN; field not re-asked |
+| Redundant question | target field already EVIDENCE → question dropped |
+| STT | empty, whitespace, missing field, non-JSON, 413, 429, 5xx → typed errors |
+| LLM output | malformed or schema-violating → retry → read-back fallback |
+| End-of-speech | silence detector: no stop before the minimum speech time; stops after the threshold; manual stop always works (pure function over amplitude frames) |
+| Exports | JSON round-trips through Zod; WhatsApp/SMS/mailto encoding with Hindi, emoji, `&`, `#`, `?`, newlines |
+| Session log | all turns, phases, latencies, `debriefDurationMs`; no audio |
+| NBA | spec example → "send the comparison sheet today; ask for a call with both decision makers" |
+
+Provider adapters are tested with a mocked `fetch`. Live calls are manual (they need a key and network access).
+
+## 3. Crash-test harness (spec section "Crash-test harness")
+- **Truth generator** (seeded PRNG, mulberry32): product, what the customer actually said, who proposed the date, decision makers, main objection, what the rep promised, **[added]** customer action. Sampled from Indian field-sales domains (insurance, banking, pharma, lending, real estate), using first or made-up names only.
+- **Rep simulator:** an LLM plus persona (ADR-007). Its disclosures are hidden from the interviewer.
+- **Interview:** text only, the same `DebriefService` and prompt as live, no access to the truth. The budget is enforced by the same code.
+- **Scorer (plain code, no LLM):**
+  - *Field accuracy* = matching fields ÷ all fields. Fields: product, interest (customer's words), dateProposedBy, decision makers, objection, rep promise. Match = normalised token overlap against the truth value and its aliases (threshold fixed before the first run), plus the correct label given the disclosures (e.g. a forgotten field must be UNKNOWN).
+  - *Inflation catch rate* = inflated claims labelled **IMPRESSION** ÷ inflated claims (inflating persona). A secondary, separately reported metric: inflated claims where the interview elicited the true words.
+  - *False accusation rate* = truthful claims labelled **IMPRESSION** ÷ truthful claims (honest persona). A secondary tone check reports any question containing accusatory phrases.
+  - *Question budget:* ≤ 5 in every run.
+  - *Fabrication:* card facts (tokens of values and quotes) found in neither the truth nor the transcript = 0.
+- **Report:** `harness/out/<timestamp>/report.md` + `runs.jsonl`. Tables by persona and by field, failures grouped by pattern, each with its seed. Zero failures in N → "< 3/N at 95% confidence". The pass criteria above are fixed now, **before the first run**.
+- **Stated limits (spec):** text only, so STT errors aren't tested; simulated reps lie less cleverly than real ones. Optional: an audio subset (synthetic speech plus background noise) if time allows.
+
+## 4. Device / manual
+| Check | Devices |
+|---|---|
+| Mic permission grant/deny/re-grant | Android Chrome, iOS Safari |
+| End-of-speech doesn't cut a 60 s story with natural pauses; manual Done works | both |
+| Hindi, Hinglish and "1.25 lakh"-style numbers transcribed, and the read-back catches errors | ≥ 1 |
+| TTS voice (en-IN/hi-IN) with text fallback; "Vouch" pronounced correctly | both |
+| Network drop mid-turn → recoverable | 1 |
+| WhatsApp/SMS/email links open with the right text | Android + iOS |
+| Start → card ≤ 3 min in a normal debrief | both |
+
+## 5. Results log
+| Date | Scope | Result | Notes |
+|---|---|---|---|
+| 2026-12-20 | planning only | N/A | no code yet |
+| 2026-12-20 | T1.1 scaffold | ✅ lint 0 problems · typecheck clean · 5/5 tests · build OK | Also verified: domain-boundary lint rule rejects a provider import; `/api/health` → 500 `CONFIG_INVALID` without a key, 200 with one; key name absent from the client bundle; page has no horizontal scroll at 412 px (Pixel 7 emulation). Not a real device. |
