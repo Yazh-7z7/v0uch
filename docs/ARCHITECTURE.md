@@ -49,7 +49,7 @@ src/
     nextBestAction.ts        # rule-based NBA from missing criteria
     export.ts                # JSON export, WhatsApp URL, session log
   providers/groq/            # GroqWhisperSTT, GroqChatLLM (fetch-based, OpenAI-compatible)
-  prompts/                   # interviewer.v1.md, extractor.v1.md (+ PROMPT_VERSION)
+  prompts/                   # interviewer.v2.ts, cardBuilder.v2.ts (+ PROMPT_VERSION)
   server/config.ts           # Zod-validated env
 harness/                     # truth generator, LLM rep simulator (5 personas), runner, code scorer, report
 tests/                       # Vitest unit tests mirror src/domain + application

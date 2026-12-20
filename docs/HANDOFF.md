@@ -32,7 +32,8 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | T2.1 Reality score + next best action | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.2 Final card + follow-up draft | Committed (hash in `docs/COMMITS.md`) | (done) |
 | T2.3 Card corrections + editable follow-up | Committed (hash in `docs/COMMITS.md`) | (done) |
-| T2.4 Exports, share links, session log | **READY TO COMMIT** | `feat(export): JSON card and session log downloads, WhatsApp/SMS/email share links` |
+| T2.4 Exports, share links, session log | Committed and deployed | (done) |
+| T2.5 Live-test fixes | **READY TO COMMIT** | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` |
 
 ## Delivery log
 | Delivery | Contains |
@@ -45,12 +46,21 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | `v0uch-T2.2-changes.zip` (change pack) | T2.2 final card + follow-up draft (no deletions) |
 | `v0uch-T2.3-changes.zip` (change pack) | T2.3 card corrections (no deletions) |
 | `v0uch-T2.4-changes.zip` (change pack) | T2.4 exports + share links (no deletions) |
+| `v0uch-T2.5-changes.zip` (change pack) | Live-test fixes; **deletes** `src/prompts/interviewer.v1.ts` and `src/prompts/cardBuilder.v1.ts` (replaced by v2) |
 
 ## Review notes (Antigravity → Claude)
 None yet.
 
 ## Status
-Step 0 and T1.1–T2.3 are committed. **T2.4 is done (READY TO COMMIT).** The card screen now has **Send the follow-up** (WhatsApp, SMS, Email, Copy; each only opens the rep's app with the text filled in) and **Save** (Visit card JSON, Session log JSON; downloaded to the phone, no audio). Both exports are built from the rep-corrected card with the score and NBA recomputed by code. **Every spec feature for the live product now exists; nothing has run against the real Groq models or on a phone yet.** Next: deployment (T2.5), then the harness (T3) and the real-user test (T4).
+Step 0 and T1.1–T2.4 are committed. **Deployed at https://v0uch.vercel.app** (health OK, real models). The first live run (typed answers, real gpt-oss-20b) found three problems, now fixed in code and **READY TO COMMIT**: enthusiasm labelled Evidence (F-005), interview ending after 2 questions (F-006), free-tier rate limit failing the final card (F-007). Still untested: the fixes against the live model (after redeploy), real voice/Whisper, phones. Open decision for the user: Groq Developer tier for live use (ADR-024).
+
+## Files added/changed in T2.5 fixes
+ADD: `src/domain/customerWords.ts`, `src/domain/questionBank.ts`, `src/prompts/interviewer.v2.ts`, `src/prompts/cardBuilder.v2.ts`, `tests/domain/customerWords.test.ts`, `tests/domain/questionBank.test.ts`.
+DELETE: `src/prompts/interviewer.v1.ts`, `src/prompts/cardBuilder.v1.ts`.
+REPLACE: `src/domain/{visitCard,session,visitCardExport}.ts`, `src/application/debrief/{DebriefService,prompting}.ts`, `src/application/card/CardBuilder.ts`, `src/app/api/card/route.ts`, `src/providers/groq/http.ts`, `src/server/config.ts`, `src/client/{turnClient,useDebrief}.ts`, `src/components/{CardPreview,ExportPanel}.tsx`, `.env.example`, tests and docs.
+
+## Tests executed (T2.5 fixes), actual results
+`npm run check`: lint clean, typecheck clean, **229/229 tests**, build OK. Browser E2E against the Groq stand-in: pass. Live model re-run: pending redeploy.
 
 ## Decisions made by the user (2026-12-20)
 - Score criterion 1 needs **positive interest** in the customer's words (ADR-013); the spec example = 2/5.
@@ -157,9 +167,9 @@ REPLACE: `src/application/ports.ts`, `src/server/config.ts`, `src/client/useReco
 - Manual: the boundary rule fails a `domain/` file that imports `@/providers/*`; `/api/health` without a key → HTTP 500 `CONFIG_INVALID` with a readable message; with a key → 200 with model names; `GROQ_API_KEY` doesn't appear in `.next/static`; no horizontal scroll at 412 px width (emulated Pixel 7, **not a real phone**).
 
 ## Known problems / blockers
-1. In the cloud session, `api.groq.com` is blocked, so live STT/LLM calls (T1.3+) can't be exercised here. They need a local run with a real key, or the host allowed in this environment.
+1. In the cloud session, `api.groq.com` is blocked, but `v0uch.vercel.app` is allowed, so Claude can drive the deployed API with typed answers (real LLM; STT needs real audio).
 2. A Groq key is needed (free tier). The daily token quota is shared between live use and the harness.
-3. No Vercel access yet; no tester yet.
+3. No real field-rep tester yet (T4). Free-tier rate limits (F-007, ADR-024).
 4. npm prints ERESOLVE peer warnings (ESLint 10 vs eslint-config-next plugins). Harmless; see TECH_STACK.
 
 ## Environment variables (names only)
@@ -174,9 +184,8 @@ npm run check                   # lint + typecheck + test + build
 ```
 Node ≥ 20.9 required (tested on Node 22).
 
-## Next task: T2.5 Deploy to Vercel + first real-device run
-Needs the user: a Vercel account linked to the GitHub repo, and `GROQ_API_KEY` set in Vercel's environment variables (Production), never committed.
-- Import the GitHub repo in Vercel (framework: Next.js, defaults). Set env vars from `.env.example` (only `GROQ_API_KEY` is required; the rest have defaults).
-- Open the HTTPS URL on an Android phone (Chrome) and an iPhone (Safari): mic permission, auto-stop on a real voice, spoken questions (en-IN / hi-IN voice), Hinglish answer, card, edit, WhatsApp link, downloads.
-- Record results in TEST_PLAN.md §4 and FAILURE_LOG.md. Measure Start → card (target ≤ 3 min) and per-turn latency from the session log.
-- AC: public HTTPS URL works on both phones; any failure logged with a fix or a known limitation.
+## Next task: T2.5 (continued) Redeploy + phone runs
+1. Apply `v0uch-T2.5-changes.zip`, delete the two v1 prompt files, `npm run check`, commit, push (Vercel redeploys).
+2. Claude re-runs the typed live debrief against https://v0uch.vercel.app (English, then Hinglish).
+3. The user runs one spoken debrief on Android Chrome (and iPhone Safari if available) with a made-up customer: mic, auto-stop, spoken questions, Hinglish answer, card, edit, WhatsApp link, downloads, Start→card time.
+- AC: both live re-runs show interest-without-customer-words as Impression and up to 5 questions while gaps remain; phone runs logged in TEST_PLAN §4 / FAILURE_LOG.

@@ -62,8 +62,10 @@ describe("DebriefService: one question per turn, no redundant questions", () => 
     const first = await service.nextTurn(newSession(), "Met Priya about health cover, it went well.");
     expect(first.agentTurn).toMatchObject({ kind: "question", targetField: "decisionMakers" });
     const second = await service.nextTurn(first.session, "Pata nahi, I don't know who else decides.");
-    expect(second.agentTurn.kind).toBe("readback");
-    expect(second.fallback).toBe("redundant");
+    // The model's repeat is rejected in code and replaced by a fixed question for the next weak field.
+    expect(second.fallback).toBe("replaced");
+    expect(second.agentTurn).toMatchObject({ kind: "question", targetField: "nextStep" });
+    expect(second.agentTurn.text).toMatch(/did they suggest the date, or did you\?$/);
     expect(second.session.card.decisionMakers.label).toBe("UNKNOWN");
   });
 
@@ -72,8 +74,31 @@ describe("DebriefService: one question per turn, no redundant questions", () => 
     card.objection = { label: "EVIDENCE", text: "premium too high", sourceQuote: "she said the premium feels high" };
     const { llm } = scriptedLLM([ask("objection", "What was their concern?", card)]);
     const r = await new DebriefService(llm).nextTurn(newSession(), "Good meeting, she said the premium feels high.");
+    expect(r.fallback).toBe("replaced");
+    expect(r.agentTurn.targetField).not.toBe("objection");
+  });
+
+  it("reads back when every field is Evidence or already asked (no replacement left)", async () => {
+    const card = emptyCard();
+    const turns = newSession().turns;
+    for (const f of ["nextStep", "decisionMakers", "interest", "customerActions"] as const) {
+      turns.push({ role: "rep", text: "x" }, { role: "agent", kind: "question", text: "Q?", targetField: f });
+    }
+    card.objection = { label: "EVIDENCE", text: "price", sourceQuote: "she said the price is high" };
+    card.repPromise = { label: "EVIDENCE", text: "send the sheet", sourceQuote: "I promised to send the sheet" };
+    const { llm } = scriptedLLM([ask("objection", "What was their concern?", card)]);
+    const r = await new DebriefService(llm, 5).nextTurn(newSession({ turns, phase: "questioning" }), "she said the price is high and I promised to send the sheet");
     expect(r.agentTurn.kind).toBe("readback");
     expect(r.fallback).toBe("redundant");
+  });
+
+  it("live bug 2026-12-20: 'she loved the plan' is never Evidence of interest", async () => {
+    const card = emptyCard();
+    card.interest = { label: "EVIDENCE", quote: "she loved the plan", signal: "positive", sourceQuote: "she loved the plan" };
+    const { llm } = scriptedLLM([readback(undefined, card)]);
+    const r = await new DebriefService(llm).nextTurn(newSession(), "It went really well, she loved the plan and it is as good as closed.");
+    expect(r.session.card.interest.label).toBe("IMPRESSION");
+    expect(r.session.flags.interest).toEqual(["notCustomerWords"]);
   });
 });
 

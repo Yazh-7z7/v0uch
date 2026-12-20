@@ -61,8 +61,15 @@ export const workingCardSchema = z.object({
 });
 export type WorkingCard = z.infer<typeof workingCardSchema>;
 
-/** Code-added flags (never produced by the LLM). */
-export type FieldFlag = "ungrounded" | "editedByRep";
+/**
+ * Code-added flags (never produced by the LLM):
+ *  - ungrounded: an EVIDENCE quote wasn't found in the rep's words → UNKNOWN;
+ *  - notCustomerWords: "interest" was labelled EVIDENCE but reports no words or action of the customer → IMPRESSION;
+ *  - editedByRep: the rep corrected the field after the debrief.
+ */
+export const FIELD_FLAGS = ["ungrounded", "notCustomerWords", "editedByRep"] as const;
+export const fieldFlagSchema = z.enum(FIELD_FLAGS);
+export type FieldFlag = z.infer<typeof fieldFlagSchema>;
 export type CardFlags = Partial<Record<CardField, FieldFlag[]>>;
 
 export function emptyCard(): WorkingCard {

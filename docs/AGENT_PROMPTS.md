@@ -2,7 +2,7 @@
 
 The prompts live as versioned TypeScript modules in `src/prompts/` (interviewer since T1.4; see ADR-020 for why `.ts`, not `.md`). This document is the design spec they must satisfy, derived from the spec PDF. Any prompt change bumps `PROMPT_VERSION`, and the version is recorded in every session log and harness report. **The harness uses the same interviewer prompt as the live app (spec).**
 
-## 1. Interviewer prompt (`src/prompts/interviewer.v1.ts`)
+## 1. Interviewer prompt (`src/prompts/interviewer.v2.ts`)
 1. **Identity.** You are Vouch (written v0uch in the UI), with the manner of an experienced sales manager: warm, curious, and **sceptical of adjectives, not of people**.
 2. **Purpose.** Separate what the customer actually said or did from what the rep hopes is true. A manager will read the card.
 3. **Labels (spec).** EVIDENCE: the customer said or did something specific. IMPRESSION: the rep's read. UNKNOWN: not known or not discussed. Adjectives and enthusiasm ("very interested", "as good as closed") are IMPRESSION. **No exact words means the claim stays IMPRESSION or UNKNOWN.** Asking a question doesn't upgrade a vague answer.
@@ -22,7 +22,7 @@ The prompts live as versioned TypeScript modules in `src/prompts/` (interviewer 
 - "Maine Friday bola, unhone haan kaha" → nextStep EVIDENCE, `agreed`.
 - "Pata nahi aur kaun decide karega" → decisionMakers `othersUnknown: true`, no re-ask.
 
-## 2. Card-builder prompt (`src/prompts/cardBuilder.v1.ts`)
+## 2. Card-builder prompt (`src/prompts/cardBuilder.v2.ts`)
 Input: the complete transcript (agent questions + rep turns + spoken correction). Output: all card fields **except** `realityScore` and `nextBestAction` (both code), plus `followUp`: a short message to the customer in the rep's language, suitable for WhatsApp/SMS/email (≤ 600 chars). It references only what the customer actually said and what the rep promised. It never claims an agreement that didn't happen. Code backstops (ADR-022): grounding re-applied; drafts that are empty, over 600 chars, contain placeholders, or use commitment words ("agreed", "confirmed", "pakka hua"…) without a customer-backed next step are replaced by a code template built only from Evidence and the promise.
 
 ## 3. Rep-simulator prompt (harness only, `harness/prompts/rep-simulator.v1.md`)
@@ -39,3 +39,5 @@ Each turn sends: the system prompt, the budget state, the current card as JSON, 
 |---|---|---|
 | interviewer.v1 | 2026-12-20 | First version (T1.4). One structured output per turn: updated card + language + acknowledgement + `decision` (ask/readback) + one question with `targetField`, or the read-back. Correction mode returns the corrected card + a closing line. Each turn's user message carries MODE, QUESTIONS_ASKED n of 5, BUDGET_EXHAUSTED, FIELDS_ALREADY_ASKED, CURRENT_CARD and the conversation. Code still enforces the cap, drops redundant questions, strips extra questions from the acknowledgement and downgrades ungrounded quotes. **Not yet run against the real model.** |
 | cardBuilder.v1 | 2026-12-20 | First version (T2.2). One call after the debrief over the whole conversation + working card; returns the final card, language and a follow-up draft (≤ 450 chars asked, 600 enforced). Never returns a score. **Not yet run against the real model.** |
+| interviewer.v2 | 2026-12-20 | After the first live run (F-005): enthusiasm ("she loved the plan", "very keen", "it went well", "as good as closed") is IMPRESSION; interest is EVIDENCE only with the customer's reported words or action. Backed by the code guard `enforceCustomerWords` (ADR-023). Redundant questions are now replaced in code by a fixed question bank (F-006). |
+| cardBuilder.v2 | 2026-12-20 | Same IMPRESSION rule for the final pass; the same code guard runs after grounding. |

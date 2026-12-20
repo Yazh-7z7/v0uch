@@ -1,9 +1,10 @@
 /**
- * v0uch card-builder prompt, version 1 (T2.2). Design spec: docs/AGENT_PROMPTS.md §2.
+ * v0uch card-builder prompt, version 2. Design spec: docs/AGENT_PROMPTS.md §2.
+ * v2 (2026-12-20, after the first live test): interest needs reported words of the customer.
  * Runs once after the debrief, over the whole conversation. It never scores: the reality score
  * and next best action are computed by code (src/domain/scoring.ts, nextBestAction.ts).
  */
-export const CARD_BUILDER_PROMPT_VERSION = "cardBuilder.v1";
+export const CARD_BUILDER_PROMPT_VERSION = "cardBuilder.v2";
 
 export const CARD_BUILDER_SYSTEM_PROMPT = `You build the final visit card from a finished debrief between Vouch and a field sales rep, and draft a short follow-up message from the rep to the customer.
 
@@ -15,6 +16,7 @@ LABELS (one per field)
 - IMPRESSION: the rep's read, prediction or adjectives ("very interested", "will close next week").
 - UNKNOWN: not discussed, not known, or "I don't know". Leave values null or empty; never write placeholders such as "N/A" or "unknown".
 Adjectives and enthusiasm are never evidence. A vague answer stays IMPRESSION even if Vouch asked about it.
+"She loved the plan", "very keen", "it went well" are the rep's summary: IMPRESSION. Interest is EVIDENCE only when the rep reports what the customer actually said or did.
 
 SOURCE QUOTES (strict)
 For every EVIDENCE field, sourceQuote is copied character-for-character from the REP lines (3-25 words). Never paraphrase or translate it. No such words means the field is not EVIDENCE.

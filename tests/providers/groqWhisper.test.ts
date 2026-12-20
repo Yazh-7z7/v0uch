@@ -106,3 +106,18 @@ describe("parseRetryAfterMs", () => {
     expect(parseRetryAfterMs("soon")).toBeUndefined();
   });
 });
+
+describe("rate limits (live finding 2026-12-20: free tier 8K tokens/min)", () => {
+  it("waits out a short retry-after (up to 20 s) instead of the 8 s backoff cap", async () => {
+    const { stt, sleep } = makeStt([json({ error: { message: "Rate limit reached ... tokens per minute" } }, 429, { "retry-after": "14" }), json({ text: "ok" })]);
+    await stt.transcribe(audio, "debrief.webm");
+    expect(sleep).toHaveBeenCalledWith(14_000);
+  });
+
+  it("fails fast with a clear message when the wait is long (daily quota)", async () => {
+    const { stt, fetchImpl, sleep } = makeStt([json({ error: { message: "Rate limit reached ... tokens per day" } }, 429, { "retry-after": "1800" })]);
+    await expect(stt.transcribe(audio, "debrief.webm")).rejects.toMatchObject({ kind: "rate-limited", message: expect.stringMatching(/about 30 min/) });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+});

@@ -6,7 +6,7 @@ import type { EditableCard, FinalCardState } from "@/client/useDebrief";
 import type { Session } from "@/domain/session";
 import { buildSessionLog, buildVisitCardExport, exportFilename } from "@/domain/visitCardExport";
 
-const FALLBACK_PROMPTS = { interviewer: "interviewer.v1", cardBuilder: "cardBuilder.v1" };
+const FALLBACK_PROMPTS = { interviewer: "interviewer.v2", cardBuilder: "cardBuilder.v2" };
 
 /** Send the follow-up yourself (WhatsApp / SMS / email / copy) and download the card or the session log. */
 export function ExportPanel({ session, editable, finalCard }: { session: Session; editable: EditableCard; finalCard: FinalCardState }) {

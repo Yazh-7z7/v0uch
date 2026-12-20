@@ -9,7 +9,7 @@ import { nextBestAction } from "./nextBestAction";
 import { questionsAsked } from "./questionBudget";
 import { scoreCard } from "./scoring";
 import { languageSchema, type Session, type TurnLatency } from "./session";
-import { CARD_FIELDS, cardFieldSchema, labelSchema, workingCardSchema, type CardFlags, type WorkingCard } from "./visitCard";
+import { CARD_FIELDS, cardFieldSchema, fieldFlagSchema, labelSchema, workingCardSchema, type CardFlags, type WorkingCard } from "./visitCard";
 
 export const EXPORT_SCHEMA_VERSION = "1";
 
@@ -41,7 +41,7 @@ export type ExportMeta = z.infer<typeof exportMetaSchema>;
 export const visitCardExportSchema = z.object({
   meta: exportMetaSchema,
   card: workingCardSchema,
-  flags: z.partialRecord(cardFieldSchema, z.array(z.enum(["ungrounded", "editedByRep"]))),
+  flags: z.partialRecord(cardFieldSchema, z.array(fieldFlagSchema)),
   /** Per-field label summary for a quick read by a manager. */
   labels: z.record(cardFieldSchema, labelSchema),
   realityScore: z.object({ total: z.number().int().min(0).max(5), computedBy: z.literal("code"), criteria: z.array(criterionSchema).length(5) }),

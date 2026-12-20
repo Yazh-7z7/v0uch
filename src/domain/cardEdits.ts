@@ -3,7 +3,7 @@
  * these rules decide the resulting field, and the score is recomputed by domain/scoring.ts.
  * Rules (SCORING_RULES.md "Edge cases"):
  *  - an empty value, or the label UNKNOWN, makes the field UNKNOWN with no leftover values;
- *  - a changed field is flagged "editedByRep" (shown to the manager) and loses "ungrounded";
+ *  - a changed field is flagged "editedByRep" (shown to the manager) and loses "ungrounded"/"notCustomerWords";
  *  - the transcript quote is dropped when the value changes (it no longer supports the new text).
  */
 import { type CardField, type CardFlags, type Label, type WorkingCard, clearFieldValues, workingCardSchema } from "./visitCard";
@@ -103,7 +103,7 @@ export function applyFieldEdit(card: WorkingCard, flags: CardFlags, draft: Field
   const changed = JSON.stringify(next[draft.field]) !== JSON.stringify(card[draft.field]);
   if (!changed) return { card, flags, changed: false };
 
-  const fieldFlags = (flags[draft.field] ?? []).filter((f) => f !== "ungrounded");
+  const fieldFlags = (flags[draft.field] ?? []).filter((f) => f !== "ungrounded" && f !== "notCustomerWords");
   const nextFlags: CardFlags = { ...flags, [draft.field]: fieldFlags.includes("editedByRep") ? fieldFlags : [...fieldFlags, "editedByRep"] };
   return { card: workingCardSchema.parse(next), flags: nextFlags, changed: true };
 }

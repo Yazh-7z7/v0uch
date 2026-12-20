@@ -2,13 +2,17 @@
  * One debrief turn: the rep spoke, decide what v0uch says next.
  * Hard rules enforced here in code (not just in the prompt):
  *  - at most MAX questions, counted from the turns themselves;
- *  - exactly one question per turn; never re-ask a field; never ask about established EVIDENCE;
+ *  - exactly one question per turn; never re-ask a field; never ask about established EVIDENCE
+ *    (a redundant model question is replaced by a fixed question for the next weak field, if any);
+ *  - "interest" EVIDENCE must report the customer's words (domain/customerWords);
  *  - no turn after FINAL;
  *  - EVIDENCE must be grounded in the rep's words (domain/grounding);
  *  - malformed model output twice → read-back from a code template instead of failing.
  */
 import type { z } from "zod";
+import { enforceCustomerWords } from "@/domain/customerWords";
 import { enforceGrounding } from "@/domain/grounding";
+import { fallbackQuestion } from "@/domain/questionBank";
 import { MAX_QUESTIONS, canAskAnotherQuestion } from "@/domain/questionBudget";
 import { templateReadback } from "@/domain/readbackTemplate";
 import { askedFields, repTranscript, type AgentTurn, type Session, type TurnLatency } from "@/domain/session";
@@ -25,7 +29,8 @@ export class SessionFinalizedError extends Error {
   }
 }
 
-export type TurnFallback = "budget" | "redundant" | "malformed" | null;
+/** Why code overrode the model this turn: "replaced" = redundant question swapped for a fixed one. */
+export type TurnFallback = "budget" | "redundant" | "replaced" | "malformed" | null;
 
 export interface TurnResult {
   session: Session;
@@ -82,14 +87,21 @@ export class DebriefService {
       const target = question.targetField;
       const redundant = askedFields(session).includes(target) || session.card[target].label === "EVIDENCE";
       if (!canAskAnotherQuestion(session, max)) return this.finishWithReadback(session, call.llmMs, "budget", out.readback);
-      if (redundant) return this.finishWithReadback(session, call.llmMs, "redundant", out.readback);
-
-      const agentTurn: AgentTurn = { role: "agent", kind: "question", text: composeQuestion(out.acknowledgement, question.text), targetField: target };
-      session.turns.push(agentTurn);
-      session.phase = "questioning";
-      return { session, agentTurn, llmMs: call.llmMs, fallback: null };
+      if (redundant) {
+        const replacement = fallbackQuestion(session, session.language);
+        if (!replacement) return this.finishWithReadback(session, call.llmMs, "redundant", out.readback);
+        return this.ask(session, composeQuestion(out.acknowledgement, replacement.text), replacement.field, call.llmMs, "replaced");
+      }
+      return this.ask(session, composeQuestion(out.acknowledgement, question.text), target, call.llmMs, null);
     }
     return this.finishWithReadback(session, call.llmMs, null, out.readback);
+  }
+
+  private ask(session: Session, text: string, targetField: AgentTurn["targetField"], llmMs: number, fallback: TurnFallback): TurnResult {
+    const agentTurn: AgentTurn = { role: "agent", kind: "question", text, targetField };
+    session.turns.push(agentTurn);
+    session.phase = "questioning";
+    return { session, agentTurn, llmMs, fallback };
   }
 
   private finishWithReadback(session: Session, llmMs: number, fallback: TurnFallback, modelReadback: string | null): TurnResult {
@@ -117,8 +129,9 @@ export class DebriefService {
 
   private applyCard(session: Session, card: Session["card"]): void {
     const grounded = enforceGrounding(card, repTranscript(session), session.flags);
-    session.card = grounded.card;
-    session.flags = grounded.flags;
+    const checked = enforceCustomerWords(grounded.card, grounded.flags);
+    session.card = checked.card;
+    session.flags = checked.flags;
   }
 
   /** Call the model; validate with Zod; one extra attempt on invalid output. Returns data=null if still invalid. */

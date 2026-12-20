@@ -16,6 +16,8 @@ export interface GroqHttpOptions {
 }
 
 const MAX_BACKOFF_MS = 8_000;
+/** A 429 asking us to wait up to this long is waited out (per-minute token limits reset within a minute). */
+const MAX_RATE_LIMIT_WAIT_MS = 20_000;
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function parseRetryAfterMs(header: string | null): number | undefined {
@@ -44,7 +46,7 @@ export async function groqPostJson(
   for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
     if (attempt > 0) {
       const backoff = lastError?.retryAfterMs ?? 500 * 2 ** (attempt - 1);
-      await sleep(Math.min(backoff, MAX_BACKOFF_MS));
+      await sleep(Math.min(backoff, lastError?.kind === "rate-limited" ? MAX_RATE_LIMIT_WAIT_MS : MAX_BACKOFF_MS));
     }
 
     let response: Response;
@@ -87,10 +89,19 @@ export async function groqPostJson(
     if (!isRetryableStatus(response.status)) {
       throw new ProviderError("bad-request", `The service rejected the request (${response.status})${detail ? `: ${detail}` : ""}.`);
     }
-    lastError =
-      response.status === 429
-        ? new ProviderError("rate-limited", "The service is busy (rate limit). Please try again in a moment.", parseRetryAfterMs(response.headers.get("retry-after")))
-        : new ProviderError("unavailable", `The service had a temporary problem (${response.status}). Please try again.`);
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
+      // Server log only (Vercel logs): which limit was hit. Organisation ids are removed.
+      console.warn(`Groq 429 on ${path}: ${detail.replace(/org_[A-Za-z0-9]+/g, "org_…")} (retry-after ${retryAfterMs ?? "?"} ms)`);
+      if (retryAfterMs !== undefined && retryAfterMs > MAX_RATE_LIMIT_WAIT_MS) {
+        // A long wait means a daily (or similar) quota is used up: retrying now can't help.
+        const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+        throw new ProviderError("rate-limited", `The AI service's usage limit is used up for now. Try again in about ${minutes} min.`, retryAfterMs);
+      }
+      lastError = new ProviderError("rate-limited", "The service is busy (rate limit). Please try again in a moment.", retryAfterMs);
+      continue;
+    }
+    lastError = new ProviderError("unavailable", `The service had a temporary problem (${response.status}). Please try again.`);
   }
 
   throw lastError ?? new ProviderError("unavailable", "The service is unavailable.");

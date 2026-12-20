@@ -1,16 +1,18 @@
 /**
  * Final visit card (T2.2): one extraction pass over the whole finished debrief, then code-level guards.
  *  - Only a FINAL session is built (the interview must be over).
- *  - EVIDENCE must be grounded in the rep's words, else UNKNOWN + "ungrounded" (same check as the interview).
+ *  - EVIDENCE must be grounded in the rep's words, else UNKNOWN + "ungrounded"; "interest" EVIDENCE must report
+ *    the customer's words, else IMPRESSION + "notCustomerWords" (same checks as the interview).
  *  - The follow-up draft must pass deterministic checks, else a code template is used.
  *  - If the model fails twice, the interview's working card is kept (already grounded) and a template draft is used.
  * The reality score and next best action are NOT produced here: domain code computes them from the card.
  */
 import { followUpProblems, templateFollowUp, type FollowUp, type FollowUpProblem } from "@/domain/followUp";
+import { enforceCustomerWords } from "@/domain/customerWords";
 import { enforceGrounding } from "@/domain/grounding";
 import { repTranscript, type Session } from "@/domain/session";
 import type { CardFlags, WorkingCard } from "@/domain/visitCard";
-import { CARD_BUILDER_SYSTEM_PROMPT } from "@/prompts/cardBuilder.v1";
+import { CARD_BUILDER_SYSTEM_PROMPT } from "@/prompts/cardBuilder.v2";
 import { ProviderError } from "../errors";
 import { toStrictJsonSchema } from "../jsonSchema";
 import type { LanguageModelProvider } from "../ports";
@@ -62,7 +64,8 @@ export class CardBuilder {
         const parsed = cardBuilderOutputSchema.safeParse(result.data);
         if (!parsed.success) continue;
 
-        const grounded = enforceGrounding(parsed.data.card, repTranscript(session), session.flags);
+        const g = enforceGrounding(parsed.data.card, repTranscript(session), session.flags);
+        const grounded = enforceCustomerWords(g.card, g.flags);
         const problems = followUpProblems(parsed.data.followUp, grounded.card);
         const followUp: FollowUp = problems.length
           ? { text: templateFollowUp(grounded.card, parsed.data.language), language: parsed.data.language, source: "template", editedByRep: false }

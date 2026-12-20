@@ -33,7 +33,7 @@ export const serverConfigSchema = z.object({
   LLM_TEMPERATURE: z.coerce.number().min(0).max(2).default(0.2),
   LLM_TIMEOUT_MS: intFromEnv(20_000, 1_000, 120_000),
   LLM_MAX_RETRIES: intFromEnv(2, 0, 5),
-  LLM_MAX_COMPLETION_TOKENS: intFromEnv(4_096, 256, 32_768),
+  LLM_MAX_COMPLETION_TOKENS: intFromEnv(1_500, 256, 32_768),
   LLM_STRICT_SCHEMA: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
 
   MAX_FOLLOW_UP_QUESTIONS: intFromEnv(5, 0, 5),

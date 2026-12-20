@@ -1,5 +1,5 @@
 /** Builds the bounded LLM context for one debrief turn: system prompt + this debrief only. */
-import { INTERVIEWER_SYSTEM_PROMPT } from "@/prompts/interviewer.v1";
+import { INTERVIEWER_SYSTEM_PROMPT } from "@/prompts/interviewer.v2";
 import { askedFields, type Session } from "@/domain/session";
 import { questionsAsked } from "@/domain/questionBudget";
 import type { ChatMessage } from "../ports";

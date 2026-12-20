@@ -24,6 +24,8 @@ export type DebriefStage =
   | { name: "error"; step: "transcribe" | "turn"; failure: ApiFailure }
   | { name: "done" };
 
+const CARD_RATE_LIMIT_RETRY_MS = 15_000;
+
 export type FinalCardState =
   | { status: "idle" }
   | { status: "loading" }
@@ -105,8 +107,15 @@ export function useDebrief() {
   const buildCard = useCallback(async (s: Session) => {
     const gen = generation.current;
     setFinalCard({ status: "loading" });
-    const result = await requestFinalCard(s);
+    let result = await requestFinalCard(s);
     if (gen !== generation.current) return;
+    // Free-tier per-minute limits: the closing turn often uses up the minute. Wait it out once, automatically.
+    if (!result.ok && result.code === "PROVIDER_RATE_LIMITED" && result.retryable) {
+      await new Promise((r) => setTimeout(r, CARD_RATE_LIMIT_RETRY_MS));
+      if (gen !== generation.current) return;
+      result = await requestFinalCard(s);
+      if (gen !== generation.current) return;
+    }
     if (result.ok) {
       setFinalCard({ status: "ready", result });
       // After a failed pass + retry, keep any corrections the rep already made; take only the new draft.

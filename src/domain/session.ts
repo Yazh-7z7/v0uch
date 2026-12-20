@@ -3,7 +3,7 @@
  * The client holds it; the server validates it on every turn and re-derives the question count.
  */
 import { z } from "zod";
-import { cardFieldSchema, workingCardSchema, type CardField } from "./visitCard";
+import { cardFieldSchema, fieldFlagSchema, workingCardSchema, type CardField } from "./visitCard";
 
 export const PHASES = ["opening", "questioning", "readback", "final"] as const;
 export const phaseSchema = z.enum(PHASES);
@@ -51,7 +51,7 @@ export const sessionSchema = z.object({
   language: languageSchema,
   turns: z.array(turnSchema).min(1).max(20),
   card: workingCardSchema,
-  flags: z.partialRecord(cardFieldSchema, z.array(z.enum(["ungrounded", "editedByRep"]))).default({}),
+  flags: z.partialRecord(cardFieldSchema, z.array(fieldFlagSchema)).default({}),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

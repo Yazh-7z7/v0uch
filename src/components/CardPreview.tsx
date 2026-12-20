@@ -93,6 +93,9 @@ export function CardPreview({ session, finalCard, editable, onRetry, onEditField
                   <p className={`mt-1 text-sm ${row.value ? "" : "text-muted"}`}>{row.value ?? "Not established"}</p>
                   {row.sourceQuote && <p className="mt-1 text-xs text-muted">You said: “{row.sourceQuote}”</p>}
                   {flags[row.field]?.includes("editedByRep") && <p className="mt-1 text-xs text-muted">Edited by you after the debrief.</p>}
+                  {flags[row.field]?.includes("notCustomerWords") && (
+                    <p className="mt-1 text-xs text-impression">Marked as your read: no words or action of the customer were reported.</p>
+                  )}
                   {flags[row.field]?.includes("ungrounded") && (
                     <p className="mt-1 text-xs text-impression">Marked unknown: the quote wasn&apos;t found in what you said.</p>
                   )}

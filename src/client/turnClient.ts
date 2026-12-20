@@ -8,7 +8,7 @@ export interface TurnSuccess {
   session: Session;
   agentTurn: AgentTurn;
   llmMs: number;
-  fallback: "budget" | "redundant" | "malformed" | null;
+  fallback: "budget" | "redundant" | "replaced" | "malformed" | null;
   roundTripMs: number;
 }
 

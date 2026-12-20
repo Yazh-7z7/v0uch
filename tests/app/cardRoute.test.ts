@@ -23,7 +23,7 @@ describe("POST /api/card", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ...built,
-      meta: { sttModel: "whisper-large-v3", llmModel: "openai/gpt-oss-20b", promptVersions: { interviewer: "interviewer.v1", cardBuilder: "cardBuilder.v1" } },
+      meta: { sttModel: "whisper-large-v3", llmModel: "openai/gpt-oss-20b", promptVersions: { interviewer: "interviewer.v2", cardBuilder: "cardBuilder.v2" } },
     });
   });
 
