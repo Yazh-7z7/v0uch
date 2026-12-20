@@ -15,5 +15,5 @@ Pending: field check and answers to the three questions (REAL_USER_TEST.md).
 Memory across visits; checking scores against real deal outcomes (calibration); playbooks per industry.
 
 ## Tools used
-Stack (proposed, pending approval): Next.js, TypeScript, Tailwind CSS, Zod, browser MediaRecorder + Web Audio, Groq Whisper large-v3, Groq gpt-oss-20b, browser SpeechSynthesis, Vitest, Vercel.
+Stack: Next.js, TypeScript, Tailwind CSS, Zod, browser MediaRecorder + Web Audio, Groq Whisper large-v3, Groq gpt-oss-20b, browser SpeechSynthesis, Vitest, Vercel.
 AI tools used to build it: Claude Code (architecture, planning, implementation) and Google Antigravity (implementation).

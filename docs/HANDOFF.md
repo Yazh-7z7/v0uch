@@ -35,6 +35,7 @@ _Last updated: 2026-12-20 by Claude Code (cloud), after T2.4 Exports, share link
 | T2.4 Exports, share links, session log | Committed and deployed | (done) |
 | T2.5 Live-test fixes | **READY TO COMMIT** (if not yet committed) | `fix(agent): live-test fixes — customer-words guard, fallback questions, rate-limit handling` |
 | T2.6 Web-first dark redesign | **READY TO COMMIT** | `feat(ui): web-first dark redesign with design tokens, voice visual and new visit card layout` |
+| README + screenshots (deliverables) | **READY TO COMMIT** | `docs(readme): deliverables checklist, screenshots, architecture and status` |
 
 ## Delivery log
 | Delivery | Contains |
